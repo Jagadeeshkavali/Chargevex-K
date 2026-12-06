@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CellScope BMS v1.1 | 16S LFP Project Monitor</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for Industrial Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Clean Light-Mode Industrial BMS Workstation Styling */
+    body {
+      background-color: #f3f4f6;
+      color: #111827;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Classic SCADA GroupBox Border & Legend */
+    .scada-box {
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .scada-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      letter-spacing: 0.01em;
+    }
+
+    /* Physical Battery Cell Icon Styling (Matches Screenshot) */
+    .battery-cell-wrapper {
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .battery-body {
+      position: relative;
+      flex: 1;
+      height: 44px;
+      background-color: #f8fafc;
+      border: 2px solid #94a3b8;
+      border-radius: 5px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      transition: transform 0.12s ease, border-color 0.2s ease;
+    }
+
+    .battery-cell-wrapper:hover .battery-body {
+      border-color: #0284c7;
+      transform: translateY(-1px);
+    }
+
+    .battery-cap {
+      width: 6px;
+      height: 20px;
+      background-color: #94a3b8;
+      border-radius: 0 3px 3px 0;
+      margin-left: 1px;
+      flex-shrink: 0;
+    }
+
+    .battery-fill {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 2px;
+      border-radius: 3px;
+      transition: width 0.35s ease, background-color 0.3s ease;
+      z-index: 1;
+    }
+
+    .battery-label-layer {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    /* Large Maxvolt / Minvolt Battery Box */
+    .battery-body-lg {
+      height: 58px;
+      border-width: 2px;
+      border-radius: 6px;
+    }
+    .battery-cap-lg {
+      width: 7px;
+      height: 26px;
+    }
+
+    /* Sky-Blue Circular SOC Gauge (Matches Reference Top-Left Circle) */
+    .soc-circle-outer {
+      width: 138px;
+      height: 138px;
+      border-radius: 9999px;
+      background: conic-gradient(#1cb5f6 var(--soc-deg, 360deg), #e2e8f0 0deg);
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(28, 181, 246, 0.25);
+    }
+
+    .soc-circle-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, #38bdf8, #0ea5e9 70%, #0284c7 100%);
+      border: 2px solid #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    /* LED Indicator Light */
+    .led-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      border: 1.5px solid #94a3b8;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.6);
+      transition: all 0.2s ease;
+    }
+    .led-green {
+      background: radial-gradient(circle at 35% 35%, #86efac, #22c55e 65%, #15803d);
+      border-color: #16a34a;
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.65);
+    }
+    .led-amber {
+      background: radial-gradient(circle at 35% 35%, #fde047, #f59e0b 65%, #b45309);
+      border-color: #d97706;
+      box-shadow: 0 0 6px rgba(245, 158, 11, 0.65);
+    }
+    .led-red {
+      background: radial-gradient(circle at 35% 35%, #fca5a5, #ef4444 65%, #b91c1c);
+      border-color: #dc2626;
+      box-shadow: 0 0 6px rgba(239, 68, 68, 0.7);
+    }
+    .led-off {
+      background: radial-gradient(circle at 35% 35%, #cbd5e1, #94a3b8 70%, #64748b);
+      border-color: #64748b;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800 select-none sm:select-auto">
+
+  <!-- TOP SOFTWARE WINDOW TITLE BAR & MENU TABS (Matches Screenshot Top Strip) -->
+  <header class="bg-white border-b border-slate-300 sticky top-0 z-30 shadow-xs">
+    <!-- Top Application Window Strip -->
+    <div class="bg-slate-100 border-b border-slate-200 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-5 h-5 rounded bg-emerald-600 text-white font-bold text-[11px]">CS</span>
+        <span class="font-bold text-slate-800">CellScope-BMS v1.1</span>
+        <span class="hidden md:inline text-slate-500">| 16S LiFePO₄ Battery Management & Active Balancing Monitor (ADBMS1818 + Linduino One)</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="topModeBadge" class="px-2.5 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-300 font-mono font-semibold text-[11px]">
+          DEMO SIMULATION MODE
+        </span>
+        <button id="quickHeaderConnectBtn" onclick="toggleSerialConnection()" class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] shadow-xs transition cursor-pointer">
+          Connect Linduino USB
+        </button>
+      </div>
+    </div>
+
+    <!-- Classic Industrial Menu Tabs (Matches Screenshot Menu Bar) -->
+    <nav class="px-2 py-1 bg-white flex items-center gap-1 overflow-x-auto text-xs font-medium border-b border-slate-200" id="topMenuTabs">
+      <button data-tab="monitor" class="menu-tab px-3 py-1.5 rounded bg-sky-50 text-sky-700 border border-sky-300 font-semibold whitespace-nowrap cursor-pointer">
+        Monitor
+      </button>
+      <button data-tab="multimonitor" class="menu-tab px-3 py-1.5 rounded text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+        Multi monitor (16S Grid)
+      </button>
+      <button data-tab="analytics" class="menu-tab px-3 py-1.5 rounded text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+        Analytics (6 Graphs)
+      </button>
+      <button data-tab="balancing" class="menu-tab px-3 py-1.5 rounded text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+        Active Balancing & Health
+      </button>
+      <button data-tab="logs" class="menu-tab px-3 py-1.5 rounded text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+        History records & Logs
+      </button>
+      <button data-tab="simulation" class="menu-tab px-3 py-1.5 rounded text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+        Simulation & Manual Input
+      </button>
+      <button data-tab="settings" class="menu-tab px-3 py-1.5 rounded text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+        Software settings & Protocol
+      </button>
+    </nav>
+  </header>
+
+  <div class="px-3 py-2 bg-sky-50 border-b border-sky-200 text-[11px] text-sky-900 flex flex-wrap items-center justify-between gap-2">
+    <span><strong>CellScope — 16S LFP pack:</strong> 16 × 32700 LFP cells, 15 Ah nominal per cell. Live values appear only after valid Linduino telemetry is received.</span>
+    <span id="dataQualityNote" class="font-mono font-bold">DEMO DATA — NOT HARDWARE</span>
+  </div>
+
+  <!-- Toast Message Box (Replaces alert()) -->
+  <div id="toastBox" class="fixed bottom-10 right-4 z-50 hidden max-w-sm bg-white border-2 border-sky-500 text-slate-800 px-4 py-2.5 rounded-lg shadow-xl flex items-center gap-2.5 text-xs">
+    <span id="toastIcon" class="text-base">ℹ️</span>
+    <span id="toastMsg" class="font-medium">Status message</span>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN WORKSPACE CONTAINER                                                -->
+  <!-- ======================================================================= -->
+  <main class="flex-1 p-2.5 sm:p-3.5 max-w-[1600px] w-full mx-auto space-y-3">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: MONITOR (EXACT REFERENCE SCREENSHOT LAYOUT IN CRISP WHITE)     -->
+    <!-- ===================================================================== -->
+    <section id="tab-monitor" class="tab-view space-y-3">
+
+      <!-- TOP HALF: 3-COLUMN SCADA INSTRUMENTATION ROW -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+        <!-- COLUMN 1 (4 Cols): SOC GAUGE + STATUS LEDs + VOLTAGE & CURRENT -->
+        <div class="lg:col-span-4 scada-box p-3.5 flex flex-col justify-between">
+          <!-- Top Row: Sky-Blue Circular Gauge + Vertical LED Indicators -->
+          <div class="flex items-center justify-around gap-3 pt-1">
+            <!-- Sky Blue SOC Circle -->
+            <div class="flex flex-col items-center">
+              <div id="socCircleGauge" class="soc-circle-outer" style="--soc-deg: 282deg;">
+                <div class="soc-circle-inner">
+                  <span id="monSocBigText" class="text-3xl font-extrabold tracking-tight tabular-nums">N/A</span>
+                  <span id="monSocModeSub" class="text-[10px] font-semibold uppercase tracking-wider opacity-90 mt-0.5">SOC NOT AVAILABLE</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Vertical LED Status Column (Matches Screenshot D-FET, C-FET, Limit, Heat, Charger) -->
+            <div class="space-y-2.5 text-xs font-medium text-slate-700 pr-2">
+              <div class="flex items-center gap-3">
+                <span id="ledDfet" class="led-dot led-off"></span>
+                <span>D-FET (telemetry)</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span id="ledCfet" class="led-dot led-off"></span>
+                <span>C-FET (telemetry)</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span id="ledLimit" class="led-dot led-off"></span>
+                <span>Limit / Spread</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span id="ledHeat" class="led-dot led-off"></span>
+                <span>Heat / Temp</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span id="ledCharger" class="led-dot led-off"></span>
+                <span>Monitor link</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Large Digital Voltage & Current Readouts (Matches Screenshot) -->
+          <div class="grid grid-cols-2 gap-4 pt-4 mt-3 border-t border-slate-200">
+            <div>
+              <div class="text-xs font-semibold text-slate-500">Voltage</div>
+              <div class="mt-1 flex items-baseline gap-2">
+                <span id="monPackVoltage" class="text-2xl sm:text-3xl font-mono font-bold text-slate-900 tabular-nums">N/A</span>
+                <span class="text-base font-semibold text-slate-600">V</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs font-semibold text-slate-500">Current (sensor telemetry)</div>
+              <div class="mt-1 flex items-baseline gap-2">
+                <span id="monPackCurrent" class="text-2xl sm:text-3xl font-mono font-bold text-slate-900 tabular-nums">N/A</span>
+                <span class="text-base font-semibold text-slate-600">A</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMN 2 (4 Cols): PACK INFO TABLE (Matches Screenshot "Pack info") -->
+        <div class="lg:col-span-4 scada-box p-3.5">
+          <div class="scada-title pb-2 mb-2.5 border-b border-slate-200 flex items-center justify-between">
+            <span>Pack info</span>
+            <span class="text-[11px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">16S · 15Ah LFP</span>
+          </div>
+
+          <div class="space-y-2 text-xs">
+            <div class="grid grid-cols-12 items-center gap-2">
+              <span class="col-span-5 text-slate-600 font-medium">Rem_cap</span>
+              <div id="infoRemCap" class="col-span-5 bg-slate-50 border border-slate-300 rounded px-2.5 py-1 text-right font-mono font-semibold text-slate-800 tabular-nums">N/A</div>
+              <span class="col-span-2 text-slate-500 font-medium">Ah</span>
+            </div>
+
+            <div class="grid grid-cols-12 items-center gap-2">
+              <span class="col-span-5 text-slate-600 font-medium">Full_cap</span>
+              <div class="col-span-5 bg-slate-50 border border-slate-300 rounded px-2.5 py-1 text-right font-mono font-semibold text-slate-800 tabular-nums">15.00</div>
+              <span class="col-span-2 text-slate-500 font-medium">Ah</span>
+            </div>
+
+            <div class="grid grid-cols-12 items-center gap-2">
+              <span class="col-span-5 text-slate-600 font-medium">Design_cap</span>
+              <div class="col-span-5 bg-slate-50 border border-slate-300 rounded px-2.5 py-1 text-right font-mono font-semibold text-slate-800 tabular-nums">15.00</div>
+              <span class="col-span-2 text-slate-500 font-medium">Ah</span>
+            </div>
+
+            <div class="grid grid-cols-12 items-center gap-2">
+              <span class="col-span-5 text-slate-600 font-medium">Avg_cell_V</span>
+              <div id="infoAvgCellV" class="col-span-5 bg-slate-50 border border-slate-300 rounded px-2.5 py-1 text-right font-mono font-semibold text-slate-800 tabular-nums">3.310</div>
+              <span class="col-span-2 text-slate-500 font-medium">V</span>
+            </div>
+
+            <div class="grid grid-cols-12 items-center gap-2">
+              <span class="col-span-5 text-slate-600 font-medium">SOC (reported / coulomb-counted)</span>
+              <div id="infoSocPct" class="col-span-5 bg-slate-50 border border-slate-300 rounded px-2.5 py-1 text-right font-mono font-semibold text-sky-700 tabular-nums">N/A</div>
+              <span class="col-span-2 text-slate-500 font-medium">%</span>
+            </div>
+
+            <div class="grid grid-cols-12 items-center gap-2">
+              <span class="col-span-5 text-slate-600 font-medium">Uniformity</span>
+              <div id="infoUniformity" class="col-span-5 bg-slate-50 border border-slate-300 rounded px-2.5 py-1 text-right font-mono font-semibold text-emerald-700 tabular-nums">99.6</div>
+              <span class="col-span-2 text-slate-500 font-medium">%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMN 3 (4 Cols): COMMUNICATION + TEMPERATURE + WARNING/FAULT BOXES -->
+        <div class="lg:col-span-4 flex flex-col gap-2.5">
+          <!-- Top Split: Communication + Temperature Info -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <!-- Communication Box -->
+            <div class="scada-box p-2.5 flex flex-col justify-between">
+              <div class="scada-title pb-1.5 mb-2 border-b border-slate-200">Communication</div>
+              <div class="space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="text-slate-600">Port</span>
+                  <span id="commPortLabel" class="font-mono font-semibold text-slate-800 bg-slate-100 border border-slate-300 px-2 py-0.5 rounded text-[11px]">Not connected</span>
+                </div>
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="text-slate-600">Baudrate</span>
+                  <select id="monBaudSelect" onchange="syncBaudSelect(this.value)" class="bg-white border border-slate-300 rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-800">
+                    <option value="9600">9600</option>
+                    <option value="57600">57600</option>
+                    <option value="115200" selected>115200</option>
+                    <option value="230400">230400</option>
+                  </select>
+                </div>
+                <div class="flex gap-1.5 pt-1">
+                  <button onclick="connectSerial()" class="flex-1 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] cursor-pointer">Open</button>
+                  <button onclick="disconnectSerial()" class="flex-1 py-1 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-[11px] cursor-pointer">Close</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Temperature Info Box -->
+            <div class="scada-box p-2.5">
+              <div class="scada-title pb-1.5 mb-1.5 border-b border-slate-200">Temperature info (if sensors wired)</div>
+              <div class="space-y-1 text-[11px]">
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-600">Temp_01</span>
+                  <span id="monTemp1" class="font-mono font-semibold bg-slate-50 border border-slate-200 px-1.5 py-0.2 rounded">N/A</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-600">Temp_02</span>
+                  <span id="monTemp2" class="font-mono font-semibold bg-slate-50 border border-slate-200 px-1.5 py-0.2 rounded">N/A</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-600">Temp_03</span>
+                  <span id="monTemp3" class="font-mono font-semibold bg-slate-50 border border-slate-200 px-1.5 py-0.2 rounded">N/A</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-600">Temp_04</span>
+                  <span id="monTemp4" class="font-mono font-semibold bg-slate-50 border border-slate-200 px-1.5 py-0.2 rounded">N/A</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Warning Info & Protect/Fault Info Boxes (Matches Reference Screenshot Right Boxes) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 flex-1">
+            <div class="scada-box p-2.5 flex flex-col">
+              <div class="scada-title text-amber-700 pb-1 mb-1 border-b border-slate-200">Warning Info</div>
+              <div id="monWarningBox" class="flex-1 min-h-[48px] max-h-[68px] overflow-y-auto text-[11px] font-mono text-amber-800 bg-amber-50/40 rounded p-1.5 border border-slate-200">
+                <span class="text-slate-400">No active warnings</span>
+              </div>
+            </div>
+
+            <div class="scada-box p-2.5 flex flex-col">
+              <div class="scada-title text-red-700 pb-1 mb-1 border-b border-slate-200">Protect/Fault Info</div>
+              <div id="monFaultBox" class="flex-1 min-h-[48px] max-h-[68px] overflow-y-auto text-[11px] font-mono text-red-800 bg-red-50/30 rounded p-1.5 border border-slate-200">
+                <span class="text-slate-400">System Normal</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM HALF: "Cells voltage" PANEL (EXACT MATCH TO REFERENCE BATTERY GRID) -->
+      <div class="scada-box p-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-200">
+          <div class="flex items-center gap-2">
+            <span class="scada-title text-sm">Cells voltage</span>
+            <span class="text-xs text-slate-500">(16S LiFePO₄ Individual Cell Potential — Click any cell to inspect)</span>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-semibold">
+            <span class="flex items-center gap-1 text-emerald-700"><span class="w-3 h-3 rounded-xs bg-emerald-500 inline-block"></span> Normal</span>
+            <span class="flex items-center gap-1 text-amber-700"><span class="w-3 h-3 rounded-xs bg-amber-400 inline-block"></span> Warning</span>
+            <span class="flex items-center gap-1 text-red-700"><span class="w-3 h-3 rounded-xs bg-red-500 inline-block"></span> Critical</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-center">
+          <!-- Left Column (2.5 Cols -> 3 Cols): Maxvolt Battery, Volt_Diff mV, Minvolt Battery -->
+          <div class="xl:col-span-3 flex flex-col justify-between gap-3 bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <!-- Maxvolt Battery Icon -->
+            <div>
+              <div class="text-[11px] font-semibold text-slate-500 mb-1 flex justify-between">
+                <span>Highest Cell</span>
+                <span id="monMaxCellTag" class="font-mono text-emerald-700 font-bold">No. 3</span>
+              </div>
+              <div class="battery-cell-wrapper">
+                <div class="battery-body battery-body-lg">
+                  <div id="maxVoltFill" class="battery-fill bg-emerald-400" style="width: 92%;"></div>
+                  <div class="battery-label-layer">
+                    <span class="text-xs font-bold text-slate-900">Maxvolt</span>
+                    <span id="monMaxVoltVal" class="font-mono text-base font-extrabold text-slate-950 tabular-nums">3.315</span>
+                  </div>
+                </div>
+                <div class="battery-cap battery-cap-lg"></div>
+              </div>
+            </div>
+
+            <!-- Volt_Diff Readout (Matches Screenshot "Volt_Diff 39 mV") -->
+            <div class="bg-white border border-slate-300 rounded-md px-3 py-2 flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-600">Volt_Diff</span>
+              <div class="flex items-baseline gap-1.5">
+                <span id="monVoltDiffVal" class="font-mono text-lg font-extrabold text-sky-700 tabular-nums">12</span>
+                <span class="text-xs font-bold text-slate-500">mV</span>
+              </div>
+            </div>
+
+            <!-- Minvolt Battery Icon -->
+            <div>
+              <div class="text-[11px] font-semibold text-slate-500 mb-1 flex justify-between">
+                <span>Lowest Cell</span>
+                <span id="monMinCellTag" class="font-mono text-amber-700 font-bold">No. 8</span>
+              </div>
+              <div class="battery-cell-wrapper">
+                <div class="battery-body battery-body-lg">
+                  <div id="minVoltFill" class="battery-fill bg-emerald-400" style="width: 86%;"></div>
+                  <div class="battery-label-layer">
+                    <span class="text-xs font-bold text-slate-900">Minvolt</span>
+                    <span id="monMinVoltVal" class="font-mono text-base font-extrabold text-slate-950 tabular-nums">3.303</span>
+                  </div>
+                </div>
+                <div class="battery-cap battery-cap-lg"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right 4x4 Grid (9 Cols): 16 Horizontal Battery Icons (No. 1 to No. 16) -->
+          <div id="monitorBatteryGrid" class="xl:col-span-9 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+            <!-- Populated dynamically with No. 1 to No. 16 battery icons -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Safety Notice Strip -->
+      <div class="bg-amber-50 border border-amber-300 rounded-md px-3 py-1.5 text-[11px] text-amber-900 flex items-center justify-between gap-2">
+        <span><strong>Engineering Safety Disclaimer:</strong> This website is a monitor only. It does not control balancing switches or provide OV/UV/OC protection. ADBMS1818 cell-voltage telemetry alone does not provide current, temperature, SOC, contactor state or converter power; those require separate sensors/firmware telemetry.</span>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: MULTI MONITOR (DETAILED 16-CELL TELEMETRY CARDS)               -->
+    <!-- ===================================================================== -->
+    <section id="tab-multimonitor" class="tab-view hidden space-y-3">
+      <div class="scada-box p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-200">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Multi-Channel Cell Monitor (ADBMS1818 C1–C16)</h2>
+            <p class="text-xs text-slate-500">Detailed per-cell voltage, deviation from pack mean, active balancing state, and thermal status</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-mono">
+            <span class="px-2.5 py-1 rounded bg-slate-100 border border-slate-300">Pack: <strong id="mmPackV">52.96 V</strong></span>
+            <span class="px-2.5 py-1 rounded bg-slate-100 border border-slate-300">Spread ΔV: <strong id="mmDeltaV" class="text-sky-700">12 mV</strong></span>
+          </div>
+        </div>
+
+        <div id="detailedCellGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: ANALYTICS (6 REAL-TIME CHART.JS GRAPHS)                        -->
+    <!-- ===================================================================== -->
+    <section id="tab-analytics" class="tab-view hidden space-y-3">
+      <div class="scada-box p-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Pack Analytics (6 time-series views)</h2>
+          <p class="text-xs text-slate-500">Plots use the selected source: demo, manual, or validated hardware frames</p>
+        </div>
+        <button onclick="clearChartHistory()" class="px-3 py-1.5 rounded bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer">
+          Reset Graph History
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div class="scada-box p-3.5">
+          <div class="scada-title mb-2">1. Total Pack Voltage vs Time (V)</div>
+          <div class="h-60 relative"><canvas id="chartPackV"></canvas></div>
+        </div>
+
+        <div class="scada-box p-3.5">
+          <div class="scada-title mb-2">2. All 16 Individual Cell Voltages (C1–C16)</div>
+          <div class="h-60 relative"><canvas id="chartAllCells"></canvas></div>
+        </div>
+
+        <div class="scada-box p-3.5">
+          <div class="scada-title mb-2">3. Cell Voltage Bar Comparison (No. 1 – No. 16)</div>
+          <div class="h-60 relative"><canvas id="chartCellBar"></canvas></div>
+        </div>
+
+        <div class="scada-box p-3.5">
+          <div class="scada-title mb-2">4. Min / Max / Average Cell Voltage Trend (V)</div>
+          <div class="h-60 relative"><canvas id="chartMinMaxAvg"></canvas></div>
+        </div>
+
+        <div class="scada-box p-3.5">
+          <div class="scada-title mb-2">5. Voltage Spread ΔV Trend (mV)</div>
+          <div class="h-60 relative"><canvas id="chartDeltaV"></canvas></div>
+        </div>
+
+        <div class="scada-box p-3.5">
+          <div class="scada-title mb-2">6. Cell Deviation from Pack Average (mV)</div>
+          <div class="h-60 relative"><canvas id="chartDeviation"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: ACTIVE BALANCING & BATTERY HEALTH                              -->
+    <!-- ===================================================================== -->
+    <section id="tab-balancing" class="tab-view hidden space-y-3">
+      <!-- Health KPI Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="scada-box p-3.5">
+          <div class="text-xs text-slate-500 font-medium">Strongest Cell</div>
+          <div id="hlStrongest" class="text-xl font-mono font-bold text-emerald-700 mt-1">No. 3 (3.315 V)</div>
+        </div>
+        <div class="scada-box p-3.5">
+          <div class="text-xs text-slate-500 font-medium">Weakest Cell</div>
+          <div id="hlWeakest" class="text-xl font-mono font-bold text-amber-700 mt-1">No. 8 (3.303 V)</div>
+        </div>
+        <div class="scada-box p-3.5">
+          <div class="text-xs text-slate-500 font-medium">Pack Uniformity</div>
+          <div id="hlUniformity" class="text-xl font-mono font-bold text-sky-700 mt-1">99.64%</div>
+        </div>
+        <div class="scada-box p-3.5">
+          <div class="text-xs text-slate-500 font-medium">Cell Matching Score</div>
+          <div id="hlScore" class="text-xl font-mono font-bold text-slate-900 mt-1">98 / 100</div>
+        </div>
+      </div>
+
+      <!-- Active Balancing Table -->
+      <div class="scada-box overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Active Balancing & Power Sharing Telemetry</h3>
+            <p class="text-xs text-slate-500">Heterogeneous Hybrid Battery Bank Equalizer Control Status</p>
+          </div>
+          <span id="balStateBanner" class="px-2.5 py-1 rounded text-xs font-mono font-semibold bg-slate-100 border border-slate-300 text-slate-700">
+            Equalizer: Standby
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-300 font-mono text-slate-600 uppercase">
+                <th class="py-2.5 px-4">Cell</th>
+                <th class="py-2.5 px-4">ADBMS Channel</th>
+                <th class="py-2.5 px-4">Voltage</th>
+                <th class="py-2.5 px-4">Deviation (ΔmV)</th>
+                <th class="py-2.5 px-4">Balancing Status</th>
+                <th class="py-2.5 px-4">Energy Transfer (reported)</th>
+                <th class="py-2.5 px-4">PWM Duty (reported)</th>
+              </tr>
+            </thead>
+            <tbody id="balancingTableBody" class="divide-y divide-slate-200 font-mono">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 5: HISTORY RECORDS & COMMUNICATION LOGS                           -->
+    <!-- ===================================================================== -->
+    <section id="tab-logs" class="tab-view hidden space-y-3">
+      <div class="scada-box p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Communication Console & Historical Data Export</h2>
+            <p class="text-xs text-slate-500">Live serial frames, parser validation events, and CSV/JSON telemetry logging</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportCSV()" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+              Export CSV (<span id="csvRowCount">0</span>)
+            </button>
+            <button onclick="exportJSON()" class="px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer">
+              Export JSON
+            </button>
+            <button onclick="downloadTxtLog()" class="px-3 py-1.5 rounded bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-semibold cursor-pointer">
+              Save Console (.txt)
+            </button>
+            <button onclick="clearConsole()" class="px-3 py-1.5 rounded bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-semibold cursor-pointer">
+              Clear Console
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3 text-xs font-mono">
+          <div class="bg-slate-50 border border-slate-200 rounded p-2.5">
+            <span class="text-slate-500 block">Valid Frames</span>
+            <strong id="logValidFrames" class="text-base text-emerald-700">0</strong>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded p-2.5">
+            <span class="text-slate-500 block">Rejected Frames</span>
+            <strong id="logRejectedFrames" class="text-base text-red-700">0</strong>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded p-2.5">
+            <span class="text-slate-500 block">Active Source</span>
+            <strong id="logSourceMode" class="text-sm text-sky-700">Demo Engine</strong>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded p-2.5">
+            <span class="text-slate-500 block">Watchdog (3s)</span>
+            <strong id="logWatchdog" class="text-sm text-slate-700">Standby</strong>
+          </div>
+        </div>
+
+        <div id="consoleOutput" class="h-80 overflow-y-auto bg-slate-900 text-slate-100 font-mono text-xs p-3 rounded-md space-y-1">
+          <!-- Console lines appended here -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 6: SIMULATION LAB & MANUAL CELL INPUT                             -->
+    <!-- ===================================================================== -->
+    <section id="tab-simulation" class="tab-view hidden space-y-3">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <!-- Automated Pack Presets -->
+        <div class="scada-box p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">1. Demo Simulation Profiles</h3>
+              <p class="text-xs text-slate-500">Test dashboard behavior when physical hardware is unplugged</p>
+            </div>
+            <span id="simStatePill" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-mono text-[11px] font-bold">RUNNING</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button onclick="setSimProfile('balanced')" class="p-3 rounded border border-slate-300 hover:border-emerald-500 bg-slate-50 hover:bg-emerald-50/40 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-emerald-700">Balanced 16S LFP Pack</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">All cells ~3.310 V (ΔV &lt; 12 mV)</div>
+            </button>
+
+            <button onclick="setSimProfile('uneven')" class="p-3 rounded border border-slate-300 hover:border-sky-500 bg-slate-50 hover:bg-sky-50/40 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-sky-700">Uneven Gradient Pack</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Cells spread 3.265 V – 3.350 V</div>
+            </button>
+
+            <button onclick="setSimProfile('weak')" class="p-3 rounded border border-slate-300 hover:border-amber-500 bg-slate-50 hover:bg-amber-50/40 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-amber-700">One Weak Cell (No. 9)</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Cell No. 9 drops to 2.950 V</div>
+            </button>
+
+            <button onclick="setSimProfile('critical')" class="p-3 rounded border border-slate-300 hover:border-red-500 bg-slate-50 hover:bg-red-50/40 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-red-700">Critical Over/Under Fault</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">No. 4 = 3.68V (OV), No. 14 = 2.74V (UV)</div>
+            </button>
+
+            <button onclick="setSimProfile('balancing')" class="p-3 rounded border border-slate-300 hover:border-purple-500 bg-slate-50 hover:bg-purple-50/40 text-left transition sm:col-span-2 cursor-pointer">
+              <div class="text-xs font-bold text-purple-700">Active Balancing Convergence Demo</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Simulates active charge transfer equalizing high & low cells in real time</div>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200">
+            <button onclick="resumeSim()" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Run / Resume</button>
+            <button onclick="pauseSim()" class="px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold cursor-pointer">Pause</button>
+            <button onclick="stepSim()" class="px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer">Step Variation</button>
+            <button onclick="resetSim()" class="px-3 py-1.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold cursor-pointer">Reset</button>
+          </div>
+        </div>
+
+        <!-- Manual Cell Entry -->
+        <div class="scada-box p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">2. Manual Cell Voltage Input (No. 1 – No. 16)</h3>
+              <p class="text-xs text-slate-500">Enter exact cell voltages and update all dashboard gauges</p>
+            </div>
+            <button onclick="loadCurrentIntoManual()" class="text-xs font-semibold text-sky-700 hover:underline cursor-pointer">Load Live Values</button>
+          </div>
+
+          <div id="manualInputsContainer" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <!-- 16 inputs generated via JS -->
+          </div>
+
+          <div class="pt-2 border-t border-slate-200 flex items-center justify-between">
+            <span class="text-[11px] text-slate-500">Range: 0.000 V – 5.000 V</span>
+            <button onclick="applyManualValues()" class="px-4 py-1.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer">
+              Apply Manual Values
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 7: SOFTWARE SETTINGS & LINDUINO SERIAL PROTOCOL                   -->
+    <!-- ===================================================================== -->
+    <section id="tab-settings" class="tab-view hidden space-y-3">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <!-- Threshold Settings -->
+        <div class="scada-box p-4 space-y-3">
+          <h3 class="text-sm font-bold text-slate-900 border-b border-slate-200 pb-2">LFP Display Alarm Thresholds (verify against cell datasheet)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Undervoltage Critical (V)</label>
+              <input id="cfgUvCrit" type="number" step="0.01" value="2.80" class="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 font-mono" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Undervoltage Warning (V)</label>
+              <input id="cfgUvWarn" type="number" step="0.01" value="3.00" class="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 font-mono" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Overvoltage Warning (V)</label>
+              <input id="cfgOvWarn" type="number" step="0.01" value="3.55" class="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 font-mono" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Overvoltage Critical (V)</label>
+              <input id="cfgOvCrit" type="number" step="0.01" value="3.65" class="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 font-mono" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Spread Warning ΔV (mV)</label>
+              <input id="cfgSpreadWarn" type="number" step="1" value="30" class="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 font-mono" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Max Chart Points</label>
+              <input id="cfgMaxPoints" type="number" min="10" max="200" value="40" class="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 font-mono" />
+            </div>
+          </div>
+          <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded p-2">These thresholds drive dashboard warnings only. They are not protection settings and must be confirmed against the exact LFP cell manufacturer's datasheet.</p>
+          <button onclick="saveSettings()" class="px-4 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+            Save Thresholds
+          </button>
+        </div>
+
+        <!-- Project & Firmware JSON Protocol -->
+        <div class="scada-box p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Linduino One USB JSON Protocol</h3>
+              <p class="text-[11px] text-slate-500">Send one newline-terminated JSON frame at the selected baud rate</p>
+            </div>
+            <button onclick="copyJsonProtocol()" class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer">
+              Copy JSON
+            </button>
+          </div>
+
+          <pre id="jsonProtocolPre" class="bg-slate-900 text-emerald-300 font-mono text-[11px] p-3 rounded overflow-x-auto leading-relaxed">{
+  "type": "bms_data",
+  "valid": true,
+  "cells": [3.311, 3.309, 3.315, 3.310, 3.308, 3.312, 3.314, 3.303, 3.311, 3.310, 3.313, 3.309, 3.312, 3.310, 3.311, 3.308],
+  "current": 0.00,
+  "temps": [25.2, 25.4, 25.1, 25.3],
+  "socPct": 76.5,
+  "balancing": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+  "balancingWatts": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "balancingPwm": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "contactors": {"dfet": true, "cfet": true}
+}</pre>
+          <div class="text-[11px] text-slate-600 space-y-1">
+            <p><strong>Required:</strong> Exactly 16 numeric cell voltages in volts, `valid: true`, one JSON object per line.</p>
+            <p><strong>Optional:</strong> current (A), temps (°C), socPct (%), balancing[16], balancingWatts[16], balancingPwm[16], contactors.dfet/cfet (booleans).</p>
+            <p><strong>Current sign convention:</strong> positive = discharge; negative = charge. Firmware-reported SOC overrides browser coulomb counting.</p>
+            <p><strong>Project Title:</strong> Active Balancing and Power Sharing Control in a Heterogeneous Hybrid Battery Bank</p>
+            <p><strong>Developer:</strong> K. Jagadeesh | B.Tech Electrical & Electronics Engineering</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- BOTTOM STATUS BAR (Matches Screenshot SW Ver / TXD / RXD / System time) -->
+  <!-- ======================================================================= -->
+  <footer class="bg-slate-100 border-t border-slate-300 px-3 py-1.5 text-[11px] font-mono text-slate-700 flex flex-wrap items-center justify-between gap-2 mt-auto">
+    <div class="flex items-center gap-3">
+      <span><strong>SW Ver:</strong> CellScope-BMS-v1.1</span>
+      <span class="hidden sm:inline text-slate-400">|</span>
+      <span class="hidden sm:inline"><strong>Hardware:</strong> ADBMS1818 + Linduino One</span>
+      <span class="hidden md:inline text-slate-400">|</span>
+      <span class="hidden md:inline"><strong>Dev:</strong> K. Jagadeesh (B.Tech EEE)</span>
+    </div>
+
+    <!-- Blinking TXD / RXD Green LEDs (Matches Screenshot Bottom Center) -->
+    <div class="flex items-center gap-5">
+      <div class="flex items-center gap-1.5">
+        <span class="font-bold">TXD</span>
+        <span id="ledTxd" class="led-dot led-off !w-3 !h-3"></span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="font-bold">RXD</span>
+        <span id="ledRxd" class="led-dot led-off !w-3 !h-3"></span>
+      </div>
+    </div>
+
+    <div>
+      <span>System time: <strong id="footerSystemTime">--:--:--</strong></span>
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                            -->
+  <!-- ======================================================================= -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. STATE MANAGEMENT
+    // -------------------------------------------------------------------------
+    const appState = {
+      mode: 'DEMO', // 'DEMO' | 'HARDWARE' | 'MANUAL'
+      simProfile: 'balanced',
+      simRunning: true,
+      cells: [
+        3.311, 3.309, 3.315, 3.310,
+        3.308, 3.312, 3.314, 3.303,
+        3.311, 3.310, 3.313, 3.309,
+        3.312, 3.310, 3.311, 3.308
+      ],
+      temps: null,
+      currentAmps: null,
+      hasCurrentSensor: false,
+      socPct: null,
+      lastSocUpdateTs: null,
+      balancingActive: new Array(16).fill(false),
+      balancingWatts: new Array(16).fill(0),
+      balancingPwm: new Array(16).fill(null),
+      balancingTelemetryAvailable: false,
+      contactors: { dfet: null, cfet: null },
+
+      // Web Serial
+      port: null,
+      reader: null,
+      keepReading: false,
+      isConnected: false,
+      lastPacketTs: Date.now(),
+      isStale: false,
+      validFrames: 0,
+      rejectedFrames: 0,
+
+      // Thresholds
+      thresholds: {
+        uvCrit: 2.80,
+        uvWarn: 3.00,
+        ovWarn: 3.55,
+        ovCrit: 3.65,
+        spreadWarnMv: 30,
+        maxPoints: 40
+      },
+
+      // History
+      history: {
+        labels: [],
+        packV: [],
+        minV: [],
+        maxV: [],
+        avgV: [],
+        deltaMv: [],
+        cells: Array.from({ length: 16 }, () => [])
+      },
+      records: []
+    };
+
+    const charts = {};
+
+    // -------------------------------------------------------------------------
+    // 2. INITIALIZATION & MENU TABS
+    // -------------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      buildManualInputs();
+      initCharts();
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      appendConsole('CellScope BMS v1.0 Industrial Monitor Started.', 'info');
+      appendConsole('Demo profile is illustrative only. Hardware mode requires a valid 16-cell JSON frame from Linduino.', 'info');
+
+      // Initial render
+      updateDashboard(appState.cells, { source: 'DEMO' });
+
+      // 1Hz Telemetry & Watchdog loop
+      setInterval(() => {
+        if (appState.mode === 'DEMO' && appState.simRunning) {
+          stepSim();
+        }
+        checkWatchdog();
+      }, 1000);
+    });
+
+    document.querySelectorAll('.menu-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        switchTab(target);
+      });
+    });
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      const activeEl = document.getElementById(`tab-${tabId}`);
+      if (activeEl) activeEl.classList.remove('hidden');
+
+      document.querySelectorAll('.menu-tab').forEach(b => {
+        b.classList.remove('bg-sky-50', 'text-sky-700', 'border', 'border-sky-300', 'font-semibold');
+        b.classList.add('text-slate-600');
+      });
+
+      const activeBtn = document.querySelector(`.menu-tab[data-tab="${tabId}"]`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-sky-50', 'text-sky-700', 'border', 'border-sky-300', 'font-semibold');
+        activeBtn.classList.remove('text-slate-600');
+      }
+
+      if (tabId === 'analytics') {
+        Object.values(charts).forEach(c => c && c.resize());
+      }
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const formatted = now.getFullYear() + '-' +
+        String(now.getMonth() + 1).padStart(2, '0') + '-' +
+        String(now.getDate()).padStart(2, '0') + ' ' +
+        now.toLocaleTimeString('en-GB', { hour12: false });
+      document.getElementById('footerSystemTime').textContent = formatted;
+    }
+
+    function showToast(msg, icon = 'ℹ️') {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3800);
+    }
+
+    function pulseRxLed() {
+      const rxd = document.getElementById('ledRxd');
+      rxd.classList.remove('led-off');
+      rxd.classList.add('led-green');
+      clearTimeout(window._rxdTimer);
+      window._rxdTimer = setTimeout(() => {
+        rxd.classList.remove('led-green');
+        rxd.classList.add('led-off');
+      }, 180);
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. WEB SERIAL API (LINDUINO ONE USB CONNECTION)
+    // -------------------------------------------------------------------------
+    function syncBaudSelect(val) {
+      document.getElementById('monBaudSelect').value = val;
+    }
+
+    async function toggleSerialConnection() {
+      if (appState.isConnected) {
+        await disconnectSerial();
+      } else {
+        await connectSerial();
+      }
+    }
+
+    async function connectSerial() {
+      if (!('serial' in navigator)) {
+        showToast('Web Serial API requires Google Chrome or Microsoft Edge on desktop.', '⚠️');
+        appendConsole('Error: Web Serial API is not supported in this browser.', 'error');
+        return;
+      }
+
+      try {
+        const baudRate = parseInt(document.getElementById('monBaudSelect').value, 10) || 115200;
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate });
+
+        appState.port = port;
+        appState.isConnected = true;
+        appState.keepReading = true;
+        appState.mode = 'HARDWARE';
+        appState.lastPacketTs = Date.now();
+        appState.isStale = false;
+
+        // Blink TXD on open
+        document.getElementById('ledTxd').classList.replace('led-off', 'led-green');
+        setTimeout(() => document.getElementById('ledTxd').classList.replace('led-green', 'led-off'), 400);
+
+        updateModeIndicators();
+        appendConsole(`Serial Port Opened @ ${baudRate} baud (Linduino One USB).`, 'success');
+        showToast(`Connected to Linduino One @ ${baudRate} baud`, '🔌');
+
+        await readSerialLoop();
+      } catch (err) {
+        appendConsole(`Connection Failed: ${err.message}`, 'error');
+        showToast(`Serial connection cancelled or failed: ${err.message}`, '❌');
+      }
+    }
+
+    async function disconnectSerial() {
+      appState.keepReading = false;
+      const reader = appState.reader;
+      const port = appState.port;
+      try {
+        if (reader) { try { await reader.cancel(); } catch (_) {} }
+        if (reader) { try { reader.releaseLock(); } catch (_) {} }
+        if (port && port.readable && port.readable.locked) { /* reader cancellation releases the lock */ }
+        if (port) { try { await port.close(); } catch (_) {} }
+      } finally {
+        appState.reader = null;
+        appState.port = null;
+        appState.isConnected = false;
+        appState.isStale = false;
+        appState.mode = 'DEMO';
+        appState.simRunning = false;
+        appState.socPct = null;
+        appState.lastSocUpdateTs = null;
+        appState.temps = null;
+        appState.currentAmps = null;
+        updateModeIndicators();
+        appendConsole('Serial Port Closed. Demo engine is paused; select a demo profile or resume it manually.', 'warn');
+        showToast('Hardware disconnected.', 'ℹ️');
+      }
+    }
+
+    async function readSerialLoop() {
+      if (!appState.port || !appState.port.readable) return;
+      const reader = appState.port.readable.getReader();
+      appState.reader = reader;
+      let buffer = '';
+      try {
+        while (appState.keepReading) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value) {
+            buffer += new TextDecoder().decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop();
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (trimmed) parseSerialJson(trimmed);
+            }
+            if (buffer.length > 16384) {
+              appendConsole('Discarded oversized unterminated serial frame.', 'error');
+              buffer = '';
+            }
+          }
+        }
+      } catch (err) {
+        if (appState.keepReading) appendConsole(`Serial Stream Error: ${err.message}`, 'error');
+      } finally {
+        try { reader.releaseLock(); } catch (_) {}
+        if (appState.reader === reader) appState.reader = null;
+        if (appState.keepReading) {
+          appState.keepReading = false;
+          appState.isConnected = false;
+          appState.mode = 'DEMO';
+          updateModeIndicators();
+          appendConsole('Serial stream ended. Check the USB connection and firmware output.', 'warn');
+        }
+      }
+    }
+
+    function parseSerialJson(raw) {
+      try {
+        const obj = JSON.parse(raw);
+        if (
+          obj &&
+          obj.type === 'bms_data' &&
+          obj.valid === true &&
+          Array.isArray(obj.cells) &&
+          obj.cells.length === 16 &&
+          obj.cells.every(v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 5.5)
+        ) {
+          appState.validFrames++;
+          appState.lastPacketTs = Date.now();
+          appState.isStale = false;
+          document.getElementById('logValidFrames').textContent = appState.validFrames;
+
+          pulseRxLed();
+          updateDashboard(obj.cells, {
+            temps: Array.isArray(obj.temps) ? obj.temps : null,
+            current: typeof obj.current === 'number' ? obj.current : null,
+            balancing: Array.isArray(obj.balancing) && obj.balancing.length === 16 && obj.balancing.every(v => typeof v === 'boolean') ? obj.balancing : null,
+            balancingWatts: Array.isArray(obj.balancingWatts) && obj.balancingWatts.length === 16 ? obj.balancingWatts : null,
+            balancingPwm: Array.isArray(obj.balancingPwm) && obj.balancingPwm.length === 16 ? obj.balancingPwm : null,
+            socPct: typeof obj.socPct === 'number' && Number.isFinite(obj.socPct) && obj.socPct >= 0 && obj.socPct <= 100 ? obj.socPct : null,
+            contactors: obj.contactors && typeof obj.contactors === 'object' ? obj.contactors : null,
+            source: 'HARDWARE'
+          });
+
+          if (appState.validFrames % 5 === 1) {
+            const sumV = obj.cells.reduce((a, b) => a + b, 0).toFixed(2);
+            appendConsole(`Valid Frame #${appState.validFrames} | Pack = ${sumV} V`, 'success');
+          }
+        } else {
+          appState.rejectedFrames++;
+          document.getElementById('logRejectedFrames').textContent = appState.rejectedFrames;
+          appendConsole(`Rejected Invalid Frame: ${raw.slice(0, 75)}`, 'error');
+        }
+      } catch (e) {
+        appState.rejectedFrames++;
+        document.getElementById('logRejectedFrames').textContent = appState.rejectedFrames;
+        appendConsole(`Malformed JSON Ignored: ${raw.slice(0, 75)}`, 'error');
+      }
+    }
+
+    function checkWatchdog() {
+      if (appState.mode === 'HARDWARE' && appState.isConnected) {
+        const diff = Date.now() - appState.lastPacketTs;
+        if (diff > 3000 && !appState.isStale) {
+          appState.isStale = true;
+          updateModeIndicators();
+          appendConsole('WARNING: Hardware data stale (>3s without valid packet).', 'warn');
+        } else if (diff <= 3000 && appState.isStale) {
+          appState.isStale = false;
+          updateModeIndicators();
+        }
+      }
+    }
+
+    function updateModeIndicators() {
+      const badge = document.getElementById('topModeBadge');
+      const btn = document.getElementById('quickHeaderConnectBtn');
+      const portLbl = document.getElementById('commPortLabel');
+      const logSrc = document.getElementById('logSourceMode');
+      const logWd = document.getElementById('logWatchdog');
+      const quality = document.getElementById('dataQualityNote');
+
+      if (appState.mode === 'HARDWARE' && appState.isConnected) {
+        badge.textContent = appState.isStale ? 'HARDWARE CONNECTED (STALE)' : 'REAL HARDWARE MODE (LIVE)';
+        badge.className = appState.isStale
+          ? 'px-2.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-mono font-semibold text-[11px]'
+          : 'px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-mono font-semibold text-[11px]';
+        btn.textContent = 'Disconnect USB';
+        btn.className = 'px-3 py-1 rounded bg-red-600 hover:bg-red-700 text-white font-semibold text-[11px] shadow-xs transition cursor-pointer';
+        portLbl.textContent = 'CONNECTED';
+        portLbl.className = 'font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-300 px-2 py-0.5 rounded text-[11px]';
+        logSrc.textContent = 'Linduino One USB';
+        logWd.textContent = appState.isStale ? 'STALE (>3s)' : 'OK (Active)';
+        quality.textContent = appState.isStale ? 'HARDWARE CONNECTED — DATA STALE' : 'LIVE HARDWARE TELEMETRY';
+      } else if (appState.mode === 'MANUAL') {
+        badge.textContent = 'MANUAL ENTRY MODE';
+        badge.className = 'px-2.5 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-300 font-mono font-semibold text-[11px]';
+        btn.textContent = 'Connect Linduino USB';
+        btn.className = 'px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] shadow-xs transition cursor-pointer';
+        portLbl.textContent = 'Manual Mode';
+        logSrc.textContent = 'Manual Input';
+        logWd.textContent = 'Standby';
+        quality.textContent = 'MANUAL INPUT — NOT HARDWARE';
+      } else {
+        badge.textContent = 'DEMO SIMULATION MODE';
+        badge.className = 'px-2.5 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-300 font-mono font-semibold text-[11px]';
+        btn.textContent = 'Connect Linduino USB';
+        btn.className = 'px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] shadow-xs transition cursor-pointer';
+        portLbl.textContent = 'Demo (No USB)';
+        portLbl.className = 'font-mono font-semibold text-slate-800 bg-slate-100 border border-slate-300 px-2 py-0.5 rounded text-[11px]';
+        logSrc.textContent = 'Demo Engine';
+        logWd.textContent = 'Standby';
+        quality.textContent = appState.mode === 'DEMO' ? 'DEMO DATA — NOT HARDWARE' : 'NO LIVE TELEMETRY';
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. SIMULATION & MANUAL INPUTS
+    // -------------------------------------------------------------------------
+    function setSimProfile(profile) {
+      if (appState.isConnected) {
+        showToast('Close USB Serial connection first to run simulation presets.', '⚠️');
+        return;
+      }
+      appState.mode = 'DEMO';
+      appState.socPct = null;
+      appState.lastSocUpdateTs = null;
+      appState.simProfile = profile;
+      appState.simRunning = true;
+      document.getElementById('simStatePill').textContent = 'RUNNING';
+      updateModeIndicators();
+
+      let nextCells = [];
+      let nextTemps = null;
+      let nextCurr = null;
+
+      if (profile === 'balanced') {
+        nextCells = Array.from({ length: 16 }, (_, i) => +(3.309 + Math.sin(i) * 0.004).toFixed(3));
+      } else if (profile === 'uneven') {
+        nextCells = Array.from({ length: 16 }, (_, i) => +(3.265 + i * 0.0055).toFixed(3));
+        nextTemps = null;
+        nextCurr = null;
+      } else if (profile === 'weak') {
+        nextCells = Array.from({ length: 16 }, () => 3.312);
+        nextCells[8] = 2.950; // Cell No. 9 weak
+        nextTemps = null;
+        nextCurr = null;
+      } else if (profile === 'critical') {
+        nextCells = Array.from({ length: 16 }, () => 3.315);
+        nextCells[3] = 3.680;  // Cell No. 4 OV Critical
+        nextCells[13] = 2.740; // Cell No. 14 UV Critical
+        nextTemps = null;
+        nextCurr = null;
+      } else if (profile === 'balancing') {
+        nextCells = [
+          3.368, 3.356, 3.312, 3.310,
+          3.254, 3.260, 3.315, 3.311,
+          3.374, 3.309, 3.248, 3.314,
+          3.310, 3.355, 3.270, 3.312
+        ];
+        nextTemps = null;
+        nextCurr = null;
+      }
+
+      appState.temps = nextTemps;
+      appState.currentAmps = nextCurr;
+      appendConsole(`Simulation preset loaded: ${profile.toUpperCase()}`, 'info');
+      updateDashboard(nextCells, {
+        temps: null,
+        current: null,
+        simBalancing: profile === 'balancing',
+        source: 'DEMO'
+      });
+    }
+
+    function stepSim() {
+      pulseRxLed();
+      const updated = appState.cells.map(v => {
+        if (appState.simProfile === 'balancing') {
+          const mean = appState.cells.reduce((a, b) => a + b, 0) / 16;
+          return +(v + (mean - v) * 0.045 + (Math.random() - 0.5) * 0.001).toFixed(3);
+        }
+        const noise = (Math.random() - 0.5) * 0.002;
+        return +(Math.max(2.5, Math.min(3.8, v + noise))).toFixed(3);
+      });
+
+      updateDashboard(updated, {
+        temps: null,
+        current: null,
+        simBalancing: appState.simProfile === 'balancing',
+        source: 'DEMO'
+      });
+    }
+
+    function pauseSim() {
+      appState.simRunning = false;
+      document.getElementById('simStatePill').textContent = 'PAUSED';
+    }
+
+    function resumeSim() {
+      if (appState.isConnected) return;
+      appState.mode = 'DEMO';
+      appState.socPct = null;
+      appState.lastSocUpdateTs = null;
+      appState.temps = null;
+      appState.currentAmps = null;
+      appState.simRunning = true;
+      document.getElementById('simStatePill').textContent = 'RUNNING';
+      updateModeIndicators();
+    }
+
+    function resetSim() {
+      if (appState.isConnected) return;
+      setSimProfile('balanced');
+      clearChartHistory();
+    }
+
+    function buildManualInputs() {
+      const box = document.getElementById('manualInputsContainer');
+      box.innerHTML = '';
+      for (let i = 0; i < 16; i++) {
+        box.innerHTML += `
+          <div class="bg-slate-50 border border-slate-300 rounded px-2 py-1.5 flex items-center justify-between gap-1">
+            <label for="manIn_${i}" class="text-[11px] font-mono font-bold text-slate-700">No.${i + 1}</label>
+            <input id="manIn_${i}" type="number" step="0.001" min="0" max="5" value="${appState.cells[i].toFixed(3)}"
+              class="w-20 bg-white border border-slate-300 rounded px-1.5 py-0.5 text-right font-mono text-xs text-slate-900" />
+          </div>
+        `;
+      }
+    }
+
+    function loadCurrentIntoManual() {
+      for (let i = 0; i < 16; i++) {
+        document.getElementById(`manIn_${i}`).value = appState.cells[i].toFixed(3);
+      }
+      showToast('Loaded live voltages into manual entry boxes.', '📋');
+    }
+
+    function applyManualValues() {
+      if (appState.isConnected) {
+        showToast('Close USB Serial connection first to use Manual Input.', '⚠️');
+        return;
+      }
+      const vals = [];
+      for (let i = 0; i < 16; i++) {
+        const v = parseFloat(document.getElementById(`manIn_${i}`).value);
+        if (isNaN(v) || v < 0 || v > 5.0) {
+          showToast(`Invalid voltage for No.${i + 1} (0.000V - 5.000V).`, '❌');
+          return;
+        }
+        vals.push(+v.toFixed(3));
+      }
+      appState.mode = 'MANUAL';
+      appState.socPct = null;
+      appState.lastSocUpdateTs = null;
+      appState.simRunning = false;
+      updateModeIndicators();
+      appendConsole('Applied manual 16-cell voltages.', 'info');
+      appState.temps = null;
+      appState.currentAmps = null;
+      updateDashboard(vals, { temps: null, current: null, source: 'MANUAL' });
+      showToast('Manual cell voltages applied!', '✅');
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. CORE DASHBOARD RENDERING (MATCHING REFERENCE SCREENSHOT)
+    // -------------------------------------------------------------------------
+    function getSeverity(v) {
+      const t = appState.thresholds;
+      if (v <= t.uvCrit || v >= t.ovCrit) return 'CRITICAL';
+      if (v <= t.uvWarn || v >= t.ovWarn) return 'WARNING';
+      return 'NORMAL';
+    }
+
+    function getFillPercentage(v) {
+      // Visual fill inside battery icon (2.70V = 12%, 3.65V = 100%)
+      return Math.max(10, Math.min(100, ((v - 2.65) / (3.65 - 2.65)) * 100));
+    }
+
+    function updateDashboard(cells, meta = {}) {
+      appState.cells = [...cells];
+
+      const packV = cells.reduce((a, b) => a + b, 0);
+      const avgV = packV / 16;
+      let minV = cells[0], minIdx = 0;
+      let maxV = cells[0], maxIdx = 0;
+
+      cells.forEach((v, idx) => {
+        if (v < minV) { minV = v; minIdx = idx; }
+        if (v > maxV) { maxV = v; maxIdx = idx; }
+      });
+
+      const deltaV = maxV - minV;
+      const deltaMv = Math.round(deltaV * 1000);
+      const uniformity = Math.max(0, (1 - deltaV / avgV) * 100);
+
+      // Balancing data is displayed only when supplied by firmware. The demo convergence
+      // profile is explicitly labelled as simulated and never represents hardware switching.
+      appState.balancingTelemetryAvailable = Array.isArray(meta.balancing);
+      cells.forEach((v, idx) => {
+        if (Array.isArray(meta.balancing) && typeof meta.balancing[idx] !== 'undefined') {
+          appState.balancingActive[idx] = Boolean(meta.balancing[idx]);
+          appState.balancingWatts[idx] = Array.isArray(meta.balancingWatts) && Number.isFinite(meta.balancingWatts[idx]) ? meta.balancingWatts[idx] : null;
+          appState.balancingPwm[idx] = Array.isArray(meta.balancingPwm) && Number.isFinite(meta.balancingPwm[idx]) ? meta.balancingPwm[idx] : null;
+        } else if (meta.simBalancing && Math.abs(v - avgV) > 0.018) {
+          appState.balancingActive[idx] = true;
+          appState.balancingWatts[idx] = null;
+          appState.balancingPwm[idx] = null;
+        } else {
+          appState.balancingActive[idx] = false;
+          appState.balancingWatts[idx] = null;
+          appState.balancingPwm[idx] = null;
+        }
+      });
+      appState.contactors = meta.contactors || { dfet: null, cfet: null };
+
+      // SOC is not measured by ADBMS1818. Accept a firmware SOC estimate, or
+      // coulomb-count only from real current telemetry using elapsed wall-clock time.
+      if (typeof meta.socPct === 'number' && Number.isFinite(meta.socPct)) {
+        appState.socPct = Math.max(0, Math.min(100, meta.socPct));
+        appState.lastSocUpdateTs = Date.now();
+      } else if (meta.source === 'HARDWARE' && typeof meta.current === 'number' && Number.isFinite(meta.current)) {
+        const nowTs = Date.now();
+        if (appState.lastSocUpdateTs !== null && appState.socPct !== null) {
+          const dtHours = Math.max(0, Math.min((nowTs - appState.lastSocUpdateTs) / 3600000, 10 / 3600));
+          // Positive current is defined as discharge; reverse the sign for charge.
+          appState.socPct = Math.max(0, Math.min(100, appState.socPct - (meta.current * dtHours / 15) * 100));
+        }
+        appState.lastSocUpdateTs = nowTs;
+      }
+      appState.hasCurrentSensor = meta.source === 'HARDWARE' && typeof meta.current === 'number' && Number.isFinite(meta.current);
+      appState.currentAmps = appState.hasCurrentSensor ? meta.current : null;
+      if (Array.isArray(meta.temps) && meta.temps.length && meta.temps.every(t => typeof t === 'number' && Number.isFinite(t))) appState.temps = meta.temps;
+      else appState.temps = null;
+
+      // 1. Update Top-Left Sky-Blue SOC Gauge, LEDs, Voltage & Current
+      const socAvailable = typeof appState.socPct === 'number' && Number.isFinite(appState.socPct);
+      document.getElementById('monSocBigText').textContent = socAvailable ? appState.socPct.toFixed(1) + '%' : 'N/A';
+      document.getElementById('monSocModeSub').textContent = socAvailable ? (meta.socPct !== null && typeof meta.socPct === 'number' ? 'FIRMWARE SOC' : 'COULOMB COUNT') : 'SOC NOT AVAILABLE';
+      document.getElementById('socCircleGauge').style.setProperty('--soc-deg', `${socAvailable ? (appState.socPct / 100) * 360 : 0}deg`);
+
+      document.getElementById('monPackVoltage').textContent = packV.toFixed(3);
+      document.getElementById('monPackCurrent').textContent = appState.hasCurrentSensor ? appState.currentAmps.toFixed(2) : 'N/A';
+
+      // Status LEDs
+      const hasCrit = cells.some(v => getSeverity(v) === 'CRITICAL');
+      const hasWarn = cells.some(v => getSeverity(v) === 'WARNING') || deltaMv > appState.thresholds.spreadWarnMv;
+      const highTemp = Array.isArray(meta.temps) && meta.temps.some(t => t > 42);
+
+      document.getElementById('ledDfet').className = `led-dot ${appState.contactors.dfet === true ? 'led-green' : appState.contactors.dfet === false ? 'led-red' : 'led-off'}`;
+      document.getElementById('ledCfet').className = `led-dot ${appState.contactors.cfet === true ? 'led-green' : appState.contactors.cfet === false ? 'led-red' : 'led-off'}`;
+      document.getElementById('ledLimit').className = `led-dot ${hasWarn ? 'led-amber' : 'led-off'}`;
+      document.getElementById('ledHeat').className = `led-dot ${highTemp ? 'led-red' : 'led-off'}`;
+      document.getElementById('ledCharger').className = `led-dot ${appState.isConnected && !appState.isStale ? 'led-green' : appState.isStale ? 'led-amber' : 'led-off'}`;
+
+      // 2. Update Pack Info Table
+      const remAh = socAvailable ? ((appState.socPct / 100) * 15).toFixed(2) : 'N/A';
+      document.getElementById('infoRemCap').textContent = remAh;
+      document.getElementById('infoAvgCellV').textContent = avgV.toFixed(3);
+      document.getElementById('infoSocPct').textContent = socAvailable ? appState.socPct.toFixed(1) : 'N/A';
+      document.getElementById('infoUniformity').textContent = uniformity.toFixed(2);
+
+      // 3. Update Temperature Info
+      const tArr = Array.isArray(meta.temps) ? meta.temps : null;
+      for (let i = 0; i < 4; i++) {
+        const el = document.getElementById(`monTemp${i + 1}`);
+        if (Array.isArray(tArr) && typeof tArr[i] === 'number' && !isNaN(tArr[i])) {
+          el.textContent = `${tArr[i].toFixed(1)} °C`;
+          el.className = tArr[i] > 42
+            ? 'font-mono font-bold text-red-700 bg-red-50 border border-red-300 px-1.5 py-0.2 rounded'
+            : 'font-mono font-semibold text-slate-800 bg-slate-50 border border-slate-200 px-1.5 py-0.2 rounded';
+        } else {
+          el.textContent = 'N/A';
+          el.className = 'font-mono text-slate-400 bg-slate-50 border border-slate-200 px-1.5 py-0.2 rounded';
+        }
+      }
+
+      // 4. Update Warning & Protect/Fault Info Boxes
+      const warnings = [];
+      const faults = [];
+      cells.forEach((v, idx) => {
+        const sev = getSeverity(v);
+        if (sev === 'CRITICAL') faults.push(`No.${idx + 1} Fault: ${v.toFixed(3)}V`);
+        else if (sev === 'WARNING') warnings.push(`No.${idx + 1} Warn: ${v.toFixed(3)}V`);
+      });
+      if (deltaMv > appState.thresholds.spreadWarnMv) {
+        warnings.push(`High Volt_Diff: ${deltaMv} mV`);
+      }
+
+      const warnBox = document.getElementById('monWarningBox');
+      warnBox.innerHTML = warnings.length
+        ? warnings.map(w => `<div>⚠ ${w}</div>`).join('')
+        : '<span class="text-slate-400">No active warnings</span>';
+
+      const faultBox = document.getElementById('monFaultBox');
+      faultBox.innerHTML = faults.length
+        ? faults.map(f => `<div>✖ ${f}</div>`).join('')
+        : '<span class="text-emerald-700 font-semibold">✔ System Normal (No Faults)</span>';
+
+      // 5. Update Maxvolt, Volt_Diff, Minvolt
+      document.getElementById('monMaxCellTag').textContent = `No. ${maxIdx + 1}`;
+      document.getElementById('monMaxVoltVal').textContent = maxV.toFixed(3);
+      document.getElementById('maxVoltFill').style.width = `${getFillPercentage(maxV)}%`;
+
+      document.getElementById('monVoltDiffVal').textContent = deltaMv;
+
+      document.getElementById('monMinCellTag').textContent = `No. ${minIdx + 1}`;
+      document.getElementById('monMinVoltVal').textContent = minV.toFixed(3);
+      document.getElementById('minVoltFill').style.width = `${getFillPercentage(minV)}%`;
+      const minSev = getSeverity(minV);
+      document.getElementById('minVoltFill').className = `battery-fill ${
+        minSev === 'CRITICAL' ? 'bg-red-500' : minSev === 'WARNING' ? 'bg-amber-400' : 'bg-emerald-400'
+      }`;
+
+      // 6. Render 16 Horizontal Battery Icons (No. 1 to No. 16)
+      renderMonitorBatteryGrid(cells);
+
+      // 7. Render Multi-Monitor & Balancing Tables
+      renderDetailedCellGrid(cells, avgV, packV, deltaMv);
+      renderHealthAndBalancing(cells, avgV, minV, minIdx, maxV, maxIdx, uniformity, deltaMv);
+
+      // 8. Push History & Update 6 Charts
+      const timeLabel = new Date().toLocaleTimeString('en-GB', { hour12: false });
+      pushHistory(timeLabel, packV, cells, minV, maxV, avgV, deltaMv);
+      updateCharts();
+    }
+
+    function renderMonitorBatteryGrid(cells) {
+      const grid = document.getElementById('monitorBatteryGrid');
+      grid.innerHTML = cells.map((v, i) => {
+        const sev = getSeverity(v);
+        const pct = getFillPercentage(v);
+        let fillClass = 'bg-emerald-400'; // Vibrant emerald green matching reference image
+        let borderClass = '';
+        if (sev === 'WARNING') {
+          fillClass = 'bg-amber-400';
+          borderClass = '!border-amber-500';
+        } else if (sev === 'CRITICAL') {
+          fillClass = 'bg-red-500';
+          borderClass = '!border-red-600';
+        }
+
+        return `
+          <div onclick="switchTab('multimonitor')" title="Click to inspect Cell No. ${i + 1}" class="battery-cell-wrapper cursor-pointer">
+            <div class="battery-body ${borderClass}">
+              <div class="battery-fill ${fillClass}" style="width: ${pct.toFixed(1)}%;"></div>
+              <div class="battery-label-layer">
+                <span class="text-xs font-bold text-slate-900">No.${i + 1}</span>
+                <span class="font-mono text-sm font-extrabold text-slate-950 tabular-nums">${v.toFixed(3)}</span>
+              </div>
+            </div>
+            <div class="battery-cap"></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDetailedCellGrid(cells, avgV, packV, deltaMv) {
+      document.getElementById('mmPackV').textContent = `${packV.toFixed(3)} V`;
+      document.getElementById('mmDeltaV').textContent = `${deltaMv} mV`;
+
+      const grid = document.getElementById('detailedCellGrid');
+      grid.innerHTML = cells.map((v, i) => {
+        const sev = getSeverity(v);
+        const diffMv = ((v - avgV) * 1000).toFixed(1);
+        const balOn = appState.balancingActive[i];
+        const badgeCls = sev === 'CRITICAL'
+          ? 'bg-red-100 text-red-800 border-red-300'
+          : sev === 'WARNING'
+            ? 'bg-amber-100 text-amber-800 border-amber-300'
+            : 'bg-emerald-100 text-emerald-800 border-emerald-300';
+
+        return `
+          <div class="bg-slate-50 border border-slate-300 rounded-lg p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-bold text-slate-800">CELL No.${String(i + 1).padStart(2, '0')} (C${i + 1})</span>
+              <span class="px-2 py-0.5 rounded border text-[10px] font-mono font-bold ${badgeCls}">${sev}</span>
+            </div>
+            <div class="text-2xl font-mono font-extrabold text-slate-900 tabular-nums">${v.toFixed(3)} V</div>
+            <div class="flex justify-between text-[11px] font-mono text-slate-600 pt-1 border-t border-slate-200">
+              <span>Δ Mean: <strong>${diffMv > 0 ? '+' : ''}${diffMv} mV</strong></span>
+              <span>Bal: <strong class="${balOn ? 'text-sky-700' : 'text-slate-500'}">${balOn ? (appState.balancingTelemetryAvailable ? 'ACTIVE' : 'SIMULATED') : (appState.balancingTelemetryAvailable ? 'OFF' : 'N/R')}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHealthAndBalancing(cells, avgV, minV, minIdx, maxV, maxIdx, uniformity, deltaMv) {
+      document.getElementById('hlStrongest').textContent = `No. ${maxIdx + 1} (${maxV.toFixed(3)} V)`;
+      document.getElementById('hlWeakest').textContent = `No. ${minIdx + 1} (${minV.toFixed(3)} V)`;
+      document.getElementById('hlUniformity').textContent = `${uniformity.toFixed(2)}%`;
+
+      const score = Math.max(0, Math.min(100, Math.round(100 - deltaMv * 0.45)));
+      document.getElementById('hlScore').textContent = `${score} / 100`;
+
+      const anyBal = appState.balancingActive.some(Boolean);
+      document.getElementById('balStateBanner').textContent = anyBal
+        ? (appState.balancingTelemetryAvailable ? 'Balancing: HARDWARE STATUS REPORTED' : 'Balancing: SIMULATION ONLY')
+        : (appState.balancingTelemetryAvailable ? 'Balancing: No channels reported active' : 'Balancing: STATUS NOT REPORTED');
+
+      const tbody = document.getElementById('balancingTableBody');
+      tbody.innerHTML = cells.map((v, i) => {
+        const diffMv = ((v - avgV) * 1000).toFixed(1);
+        const active = appState.balancingActive[i];
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-4 font-bold text-slate-900">No. ${i + 1}</td>
+            <td class="py-2 px-4 text-sky-700">C${i + 1}</td>
+            <td class="py-2 px-4 font-semibold text-slate-800 tabular-nums">${v.toFixed(3)} V</td>
+            <td class="py-2 px-4 ${parseFloat(diffMv) >= 0 ? 'text-emerald-700' : 'text-amber-700'}">${diffMv > 0 ? '+' : ''}${diffMv} mV</td>
+            <td class="py-2 px-4">
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold ${active ? 'bg-sky-100 text-sky-800 border border-sky-300' : 'bg-slate-100 text-slate-500'}">
+                ${active ? 'ACTIVE' : 'IDLE'}
+              </span>
+            </td>
+            <td class="py-2 px-4 text-slate-700">${active && Number.isFinite(appState.balancingWatts[i]) ? appState.balancingWatts[i].toFixed(2) + ' W' : 'N/R'}</td>
+            <td class="py-2 px-4 text-slate-700">${active && Number.isFinite(appState.balancingPwm[i]) ? appState.balancingPwm[i] + '%' : 'N/R'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. CHART.JS ANALYTICS (LIGHT-MODE CRISP STYLING)
+    // -------------------------------------------------------------------------
+    function initCharts() {
+      const baseOpts = {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: {
+          legend: { labels: { color: '#334155', font: { family: 'Inter', size: 11 } } }
+        },
+        scales: {
+          x: { ticks: { color: '#64748b', maxTicksLimit: 8, font: { size: 10 } }, grid: { color: '#e2e8f0' } },
+          y: { ticks: { color: '#475569', font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: '#e2e8f0' } }
+        }
+      };
+
+      charts.packV = new Chart(document.getElementById('chartPackV'), {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [{
+            label: 'Pack Voltage (V)',
+            data: [],
+            borderColor: '#0284c7',
+            backgroundColor: 'rgba(2, 132, 199, 0.12)',
+            fill: true,
+            tension: 0.2,
+            pointRadius: 2
+          }]
+        },
+        options: baseOpts
+      });
+
+      const colors = [
+        '#0284c7','#16a34a','#2563eb','#7c3aed','#db2777','#d97706','#dc2626','#0d9488',
+        '#4f46e5','#65a30d','#ea580c','#0891b2','#9333ea','#ca8a04','#e11d48','#059669'
+      ];
+      charts.allCells = new Chart(document.getElementById('chartAllCells'), {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: Array.from({ length: 16 }, (_, i) => ({
+            label: `No.${i + 1}`,
+            data: [],
+            borderColor: colors[i],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            tension: 0.2
+          }))
+        },
+        options: { ...baseOpts, plugins: { legend: { display: false } } }
+      });
+
+      charts.cellBar = new Chart(document.getElementById('chartCellBar'), {
+        type: 'bar',
+        data: {
+          labels: Array.from({ length: 16 }, (_, i) => `No.${i + 1}`),
+          datasets: [{
+            label: 'Cell Voltage (V)',
+            data: [...appState.cells],
+            backgroundColor: '#22c55e',
+            borderRadius: 3
+          }]
+        },
+        options: {
+          ...baseOpts,
+          scales: { ...baseOpts.scales, y: { ...baseOpts.scales.y, suggestedMin: 2.8, suggestedMax: 3.65 } }
+        }
+      });
+
+      charts.minMaxAvg = new Chart(document.getElementById('chartMinMaxAvg'), {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [
+            { label: 'Maxvolt (V)', data: [], borderColor: '#0284c7', borderWidth: 2, pointRadius: 0 },
+            { label: 'Avg Cell (V)', data: [], borderColor: '#16a34a', borderWidth: 2, pointRadius: 0 },
+            { label: 'Minvolt (V)', data: [], borderColor: '#d97706', borderWidth: 2, pointRadius: 0 }
+          ]
+        },
+        options: baseOpts
+      });
+
+      charts.deltaV = new Chart(document.getElementById('chartDeltaV'), {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [{
+            label: 'Volt_Diff (mV)',
+            data: [],
+            borderColor: '#7c3aed',
+            backgroundColor: 'rgba(124, 58, 237, 0.12)',
+            fill: true,
+            tension: 0.2,
+            pointRadius: 2
+          }]
+        },
+        options: baseOpts
+      });
+
+      charts.deviation = new Chart(document.getElementById('chartDeviation'), {
+        type: 'bar',
+        data: {
+          labels: Array.from({ length: 16 }, (_, i) => `No.${i + 1}`),
+          datasets: [{
+            label: 'Deviation from Mean (mV)',
+            data: new Array(16).fill(0),
+            backgroundColor: '#0ea5e9',
+            borderRadius: 3
+          }]
+        },
+        options: baseOpts
+      });
+    }
+
+    function pushHistory(label, packV, cells, minV, maxV, avgV, deltaMv) {
+      const maxPts = appState.thresholds.maxPoints;
+      const h = appState.history;
+      h.labels.push(label);
+      h.packV.push(+packV.toFixed(3));
+      h.minV.push(+minV.toFixed(3));
+      h.maxV.push(+maxV.toFixed(3));
+      h.avgV.push(+avgV.toFixed(3));
+      h.deltaMv.push(deltaMv);
+      cells.forEach((v, i) => h.cells[i].push(v));
+
+      if (h.labels.length > maxPts) {
+        h.labels.shift();
+        h.packV.shift();
+        h.minV.shift();
+        h.maxV.shift();
+        h.avgV.shift();
+        h.deltaMv.shift();
+        h.cells.forEach(arr => arr.shift());
+      }
+
+      appState.records.push({
+        timestamp: new Date().toISOString(),
+        packV: +packV.toFixed(3),
+        deltaMv,
+        source: meta.source || appState.mode,
+        currentA: appState.currentAmps,
+        socPct: appState.socPct,
+        cells: [...cells]
+      });
+      if (appState.records.length > 5000) appState.records.shift();
+      document.getElementById('csvRowCount').textContent = appState.records.length;
+    }
+
+    function updateCharts() {
+      const h = appState.history;
+      if (!charts.packV) return;
+
+      charts.packV.data.labels = h.labels;
+      charts.packV.data.datasets[0].data = h.packV;
+      charts.packV.update('none');
+
+      charts.allCells.data.labels = h.labels;
+      h.cells.forEach((arr, i) => { charts.allCells.data.datasets[i].data = arr; });
+      charts.allCells.update('none');
+
+      charts.cellBar.data.datasets[0].data = appState.cells;
+      charts.cellBar.data.datasets[0].backgroundColor = appState.cells.map(v => {
+        const s = getSeverity(v);
+        return s === 'CRITICAL' ? '#ef4444' : s === 'WARNING' ? '#f59e0b' : '#22c55e';
+      });
+      charts.cellBar.update('none');
+
+      charts.minMaxAvg.data.labels = h.labels;
+      charts.minMaxAvg.data.datasets[0].data = h.maxV;
+      charts.minMaxAvg.data.datasets[1].data = h.avgV;
+      charts.minMaxAvg.data.datasets[2].data = h.minV;
+      charts.minMaxAvg.update('none');
+
+      charts.deltaV.data.labels = h.labels;
+      charts.deltaV.data.datasets[0].data = h.deltaMv;
+      charts.deltaV.update('none');
+
+      const avg = appState.cells.reduce((a, b) => a + b, 0) / 16;
+      const devs = appState.cells.map(v => +((v - avg) * 1000).toFixed(1));
+      charts.deviation.data.datasets[0].data = devs;
+      charts.deviation.data.datasets[0].backgroundColor = devs.map(d => d >= 0 ? '#0284c7' : '#f59e0b');
+      charts.deviation.update('none');
+    }
+
+    function clearChartHistory() {
+      const h = appState.history;
+      h.labels = []; h.packV = []; h.minV = []; h.maxV = []; h.avgV = []; h.deltaMv = [];
+      h.cells = Array.from({ length: 16 }, () => []);
+      updateCharts();
+      showToast('Analytics history cleared.', '🧹');
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. LOGGING, EXPORTS & SETTINGS
+    // -------------------------------------------------------------------------
+    function appendConsole(msg, level = 'info') {
+      const box = document.getElementById('consoleOutput');
+      const time = new Date().toLocaleTimeString('en-GB', { hour12: false });
+      const color = level === 'success' ? 'text-emerald-400'
+        : level === 'warn' ? 'text-amber-300'
+        : level === 'error' ? 'text-red-400'
+        : 'text-slate-200';
+      const div = document.createElement('div');
+      div.className = color;
+      div.textContent = `[${time}] ${msg}`;
+      box.appendChild(div);
+      if (box.children.length > 250) box.removeChild(box.firstChild);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function clearConsole() {
+      document.getElementById('consoleOutput').innerHTML = '';
+      appendConsole('Console cleared.', 'info');
+    }
+
+    function downloadTxtLog() {
+      const txt = document.getElementById('consoleOutput').innerText;
+      downloadFile(txt, `CellScope_Log_${Date.now()}.txt`, 'text/plain');
+    }
+
+    function exportCSV() {
+      if (!appState.records.length) {
+        showToast('No telemetry records available yet.', '⚠️');
+        return;
+      }
+      const header = ['Timestamp', 'Source', 'Pack_V', 'Volt_Diff_mV', 'Current_A', 'SOC_pct', ...Array.from({ length: 16 }, (_, i) => `No_${i + 1}_V`)];
+      const rows = appState.records.map(r => [r.timestamp, r.source || '', r.packV, r.deltaMv, r.currentA ?? '', r.socPct ?? '', ...r.cells.map(v => v.toFixed(3))].join(','));
+      downloadFile([header.join(','), ...rows].join('\n'), `CellScope_16S_Data_${Date.now()}.csv`, 'text/csv');
+      showToast(`Exported ${appState.records.length} rows to CSV.`, '📊');
+    }
+
+    function exportJSON() {
+      if (!appState.records.length) {
+        showToast('No telemetry records available yet.', '⚠️');
+        return;
+      }
+      downloadFile(JSON.stringify(appState.records, null, 2), `CellScope_16S_Data_${Date.now()}.json`, 'application/json');
+      showToast(`Exported ${appState.records.length} records to JSON.`, '📁');
+    }
+
+    function downloadFile(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function saveSettings() {
+      const uvC = Number(document.getElementById('cfgUvCrit').value);
+      const uvW = Number(document.getElementById('cfgUvWarn').value);
+      const ovW = Number(document.getElementById('cfgOvWarn').value);
+      const ovC = Number(document.getElementById('cfgOvCrit').value);
+      const spread = Number(document.getElementById('cfgSpreadWarn').value);
+      const points = Number(document.getElementById('cfgMaxPoints').value);
+      if (![uvC, uvW, ovW, ovC, spread, points].every(Number.isFinite) || !(uvC < uvW && uvW < ovW && ovW < ovC) || spread <= 0 || points < 10 || points > 200) {
+        showToast('Invalid settings: require UVcrit < UVwarn < OVwarn < OVcrit, spread > 0 and 10–200 chart points.', '❌');
+        return;
+      }
+      Object.assign(appState.thresholds, { uvCrit: uvC, uvWarn: uvW, ovWarn: ovW, ovCrit: ovC, spreadWarnMv: spread, maxPoints: points });
+      updateDashboard(appState.cells, { source: appState.mode, temps: appState.temps, current: appState.hasCurrentSensor ? appState.currentAmps : null });
+      showToast('LFP threshold settings saved!', '⚙️');
+    }
+
+    function copyJsonProtocol() {
+      const code = document.getElementById('jsonProtocolPre').innerText;
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Linduino JSON format copied to clipboard!', '📋');
+    }
+  </script>
+</body>
+</html>
