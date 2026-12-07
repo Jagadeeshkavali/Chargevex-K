@@ -201,12 +201,12 @@
       <div class="flex items-center gap-2">
         <span class="inline-flex items-center justify-center w-5 h-5 rounded bg-emerald-600 text-white font-bold text-[11px]">CS</span>
         <span class="font-bold text-slate-800">CellScope-BMS v1.1</span>
-        <span class="hidden md:inline text-slate-500">| 16S LiFePO₄ Battery Management & Active Balancing Monitor (ADBMS1818 + Linduino One)</span>
+        <span class="hidden md:inline text-slate-500">| 16S LFP Battery Monitoring & Balancing Status (ADBMS1818 + Linduino One)</span>
       </div>
 
       <div class="flex items-center gap-2">
         <span id="topModeBadge" class="px-2.5 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-300 font-mono font-semibold text-[11px]">
-          DEMO SIMULATION MODE
+          WAITING FOR LINDUINO
         </span>
         <button id="quickHeaderConnectBtn" onclick="toggleSerialConnection()" class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] shadow-xs transition cursor-pointer">
           Connect Linduino USB
@@ -226,7 +226,7 @@
         Analytics (6 Graphs)
       </button>
       <button data-tab="balancing" class="menu-tab px-3 py-1.5 rounded text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
-        Active Balancing & Health
+        Balancing & Battery Health
       </button>
       <button data-tab="logs" class="menu-tab px-3 py-1.5 rounded text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
         History records & Logs
@@ -241,8 +241,8 @@
   </header>
 
   <div class="px-3 py-2 bg-sky-50 border-b border-sky-200 text-[11px] text-sky-900 flex flex-wrap items-center justify-between gap-2">
-    <span><strong>CellScope — 16S LFP pack:</strong> 16 × 32700 LFP cells, 15 Ah nominal per cell. Live values appear only after valid Linduino telemetry is received.</span>
-    <span id="dataQualityNote" class="font-mono font-bold">DEMO DATA — NOT HARDWARE</span>
+    <span><strong>Project overview:</strong> 48 V-class hybrid battery project | Current hardware: 16S LFP + ADBMS1818 | Separate 16S NMC bank: planned / not connected.</span>
+    <span id="dataQualityNote" class="font-mono font-bold">NO LIVE DATA — WAITING FOR LINDUINO</span>
   </div>
 
   <!-- Toast Message Box (Replaces alert()) -->
@@ -586,7 +586,7 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- TAB 4: ACTIVE BALANCING & BATTERY HEALTH                              -->
+    <!-- TAB 4: BALANCING STATUS & BATTERY HEALTH                              -->
     <!-- ===================================================================== -->
     <section id="tab-balancing" class="tab-view hidden space-y-3">
       <!-- Health KPI Strip -->
@@ -613,14 +613,18 @@
       <div class="scada-box overflow-hidden">
         <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-bold text-slate-900">Active Balancing & Power Sharing Telemetry</h3>
-            <p class="text-xs text-slate-500">Heterogeneous Hybrid Battery Bank Equalizer Control Status</p>
+            <h3 class="text-sm font-bold text-slate-900">ADBMS1818 Passive Balancing Status</h3>
+            <p class="text-xs text-slate-500">Per-cell internal discharge-switch state reported by the ADBMS1818</p>
           </div>
           <span id="balStateBanner" class="px-2.5 py-1 rounded text-xs font-mono font-semibold bg-slate-100 border border-slate-300 text-slate-700">
             Equalizer: Standby
           </span>
         </div>
 
+        <div class="px-4 py-2 bg-sky-50 border-b border-sky-200 text-[11px] text-sky-900">
+          ADBMS1818 provides built-in passive balancing. This screen shows its per-cell discharge-switch state as reported by firmware.
+          Active balancing is not built into this board; it remains a future project option and is never shown as active without separate telemetry.
+        </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
@@ -630,8 +634,7 @@
                 <th class="py-2.5 px-4">Voltage</th>
                 <th class="py-2.5 px-4">Deviation (ΔmV)</th>
                 <th class="py-2.5 px-4">Balancing Status</th>
-                <th class="py-2.5 px-4">Energy Transfer (reported)</th>
-                <th class="py-2.5 px-4">PWM Duty (reported)</th>
+                <th class="py-2.5 px-4">Passive Balancing</th>
               </tr>
             </thead>
             <tbody id="balancingTableBody" class="divide-y divide-slate-200 font-mono">
@@ -706,7 +709,7 @@
               <h3 class="text-sm font-bold text-slate-900">1. Demo Simulation Profiles</h3>
               <p class="text-xs text-slate-500">Test dashboard behavior when physical hardware is unplugged</p>
             </div>
-            <span id="simStatePill" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-mono text-[11px] font-bold">RUNNING</span>
+            <span id="simStatePill" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-mono text-[11px] font-bold">STOPPED</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -731,8 +734,8 @@
             </button>
 
             <button onclick="setSimProfile('balancing')" class="p-3 rounded border border-slate-300 hover:border-purple-500 bg-slate-50 hover:bg-purple-50/40 text-left transition sm:col-span-2 cursor-pointer">
-              <div class="text-xs font-bold text-purple-700">Active Balancing Convergence Demo</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">Simulates active charge transfer equalizing high & low cells in real time</div>
+              <div class="text-xs font-bold text-purple-700">Cell Voltage Variation Demo</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Illustrative cell-voltage variation only; not a hardware balancing operation</div>
             </button>
           </div>
 
@@ -823,20 +826,21 @@
           <pre id="jsonProtocolPre" class="bg-slate-900 text-emerald-300 font-mono text-[11px] p-3 rounded overflow-x-auto leading-relaxed">{
   "type": "bms_data",
   "valid": true,
-  "cells": [3.311, 3.309, 3.315, 3.310, 3.308, 3.312, 3.314, 3.303, 3.311, 3.310, 3.313, 3.309, 3.312, 3.310, 3.311, 3.308],
-  "current": 0.00,
-  "temps": [25.2, 25.4, 25.1, 25.3],
-  "socPct": 76.5,
-  "balancing": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
-  "balancingWatts": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  "balancingPwm": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  "contactors": {"dfet": true, "cfet": true}
+  "cells": [3.311, 3.309, 3.315, 3.310, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "cellPresent": [true, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false],
+  "cellValid": [true, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false],
+  "openWire": [false, false, false, false, true, true, true, true, true, true, true, true, true, true, true, true],
+  "temps": null,
+  "current": null,
+  "socPct": null,
+  "passiveBalancing": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
 }</pre>
           <div class="text-[11px] text-slate-600 space-y-1">
-            <p><strong>Required:</strong> Exactly 16 numeric cell voltages in volts, `valid: true`, one JSON object per line.</p>
-            <p><strong>Optional:</strong> current (A), temps (°C), socPct (%), balancing[16], balancingWatts[16], balancingPwm[16], contactors.dfet/cfet (booleans).</p>
-            <p><strong>Current sign convention:</strong> positive = discharge; negative = charge. Firmware-reported SOC overrides browser coulomb counting.</p>
-            <p><strong>Project Title:</strong> Active Balancing and Power Sharing Control in a Heterogeneous Hybrid Battery Bank</p>
+            <p><strong>Required:</strong> 16 cell-voltage entries (V), valid:true, and preferably cellPresent[16] and cellValid[16]. Send one newline-terminated JSON object per line.</p>
+            <p><strong>Optional:</strong> openWire[16], passiveBalancing[16] (ADBMS1818 discharge-control register states), current (A), temps (°C), socPct (%), contactors.dfet/cfet.</p>
+            <p><strong>Empty channels:</strong> If presence flags are omitted, readings below 0.5 V are treated as empty. A valid physical zero must be explicitly marked present and valid.</p>
+            <p><strong>Balancing:</strong> passiveBalancing reports the ADBMS1818 passive discharge-switch command state. It is not a direct measurement of balancing current. Active balancing is not built into this board.</p>
+            <p><strong>Project:</strong> 48 V-class hybrid battery project | Current setup: 16S LFP | Future: separate 16S NMC bank.</p>
             <p><strong>Developer:</strong> K. Jagadeesh | B.Tech Electrical & Electronics Engineering</p>
           </div>
         </div>
@@ -882,37 +886,28 @@
     // 1. STATE MANAGEMENT
     // -------------------------------------------------------------------------
     const appState = {
-      mode: 'DEMO', // 'DEMO' | 'HARDWARE' | 'MANUAL'
+      mode: 'IDLE',
       simProfile: 'balanced',
-      simRunning: true,
-      cells: [
-        3.311, 3.309, 3.315, 3.310,
-        3.308, 3.312, 3.314, 3.303,
-        3.311, 3.310, 3.313, 3.309,
-        3.312, 3.310, 3.311, 3.308
-      ],
+      simRunning: false,
+      cells: new Array(16).fill(0),
+      cellPresent: new Array(16).fill(false),
+      cellValid: new Array(16).fill(false),
       temps: null,
       currentAmps: null,
       hasCurrentSensor: false,
       socPct: null,
       lastSocUpdateTs: null,
-      balancingActive: new Array(16).fill(false),
-      balancingWatts: new Array(16).fill(0),
-      balancingPwm: new Array(16).fill(null),
+      balancingActive: new Array(16).fill(null),
       balancingTelemetryAvailable: false,
       contactors: { dfet: null, cfet: null },
-
-      // Web Serial
       port: null,
       reader: null,
       keepReading: false,
       isConnected: false,
-      lastPacketTs: Date.now(),
+      lastPacketTs: 0,
       isStale: false,
       validFrames: 0,
       rejectedFrames: 0,
-
-      // Thresholds
       thresholds: {
         uvCrit: 2.80,
         uvWarn: 3.00,
@@ -921,8 +916,6 @@
         spreadWarnMv: 30,
         maxPoints: 40
       },
-
-      // History
       history: {
         labels: [],
         packV: [],
@@ -945,20 +938,15 @@
       initCharts();
       updateClock();
       setInterval(updateClock, 1000);
-
-      appendConsole('CellScope BMS v1.0 Industrial Monitor Started.', 'info');
-      appendConsole('Demo profile is illustrative only. Hardware mode requires a valid 16-cell JSON frame from Linduino.', 'info');
-
-      // Initial render
-      updateDashboard(appState.cells, { source: 'DEMO' });
-
-      // 1Hz Telemetry & Watchdog loop
-      setInterval(() => {
-        if (appState.mode === 'DEMO' && appState.simRunning) {
-          stepSim();
-        }
-        checkWatchdog();
-      }, 1000);
+      appendConsole('CellScope BMS started. Waiting for Linduino hardware telemetry.', 'info');
+      appendConsole('Simulation is stopped by default. No sample cell voltages are loaded.', 'info');
+      updateDashboard(appState.cells, {
+        source: 'IDLE',
+        cellPresent: new Array(16).fill(false),
+        cellValid: new Array(16).fill(false)
+      });
+      updateModeIndicators();
+      setInterval(checkWatchdog, 1000);
     });
 
     document.querySelectorAll('.menu-tab').forEach(btn => {
@@ -1051,6 +1039,13 @@
         appState.mode = 'HARDWARE';
         appState.lastPacketTs = Date.now();
         appState.isStale = false;
+        appState.validFrames = 0;
+        appState.cells = new Array(16).fill(0);
+        appState.cellPresent = new Array(16).fill(false);
+        appState.cellValid = new Array(16).fill(false);
+        appState.balancingActive = new Array(16).fill(null);
+        appState.balancingTelemetryAvailable = false;
+        updateDashboard(appState.cells, { source: 'HARDWARE', cellPresent: appState.cellPresent, cellValid: appState.cellValid });
 
         // Blink TXD on open
         document.getElementById('ledTxd').classList.replace('led-off', 'led-green');
@@ -1074,21 +1069,27 @@
       try {
         if (reader) { try { await reader.cancel(); } catch (_) {} }
         if (reader) { try { reader.releaseLock(); } catch (_) {} }
-        if (port && port.readable && port.readable.locked) { /* reader cancellation releases the lock */ }
         if (port) { try { await port.close(); } catch (_) {} }
       } finally {
         appState.reader = null;
         appState.port = null;
         appState.isConnected = false;
         appState.isStale = false;
-        appState.mode = 'DEMO';
+        appState.mode = 'IDLE';
         appState.simRunning = false;
         appState.socPct = null;
         appState.lastSocUpdateTs = null;
         appState.temps = null;
         appState.currentAmps = null;
+        appState.hasCurrentSensor = false;
+        appState.balancingTelemetryAvailable = false;
+        appState.balancingActive = new Array(16).fill(null);
+        appState.cells = new Array(16).fill(0);
+        appState.cellPresent = new Array(16).fill(false);
+        appState.cellValid = new Array(16).fill(false);
+        updateDashboard(appState.cells, { source: 'IDLE', cellPresent: appState.cellPresent, cellValid: appState.cellValid });
         updateModeIndicators();
-        appendConsole('Serial Port Closed. Demo engine is paused; select a demo profile or resume it manually.', 'warn');
+        appendConsole('Serial port closed. Live measurements cleared; waiting for Linduino.', 'warn');
         showToast('Hardware disconnected.', 'ℹ️');
       }
     }
@@ -1124,7 +1125,11 @@
         if (appState.keepReading) {
           appState.keepReading = false;
           appState.isConnected = false;
-          appState.mode = 'DEMO';
+          appState.mode = 'IDLE';
+          appState.cells = new Array(16).fill(0);
+          appState.cellPresent = new Array(16).fill(false);
+          appState.cellValid = new Array(16).fill(false);
+          updateDashboard(appState.cells, { source: 'IDLE', cellPresent: appState.cellPresent, cellValid: appState.cellValid });
           updateModeIndicators();
           appendConsole('Serial stream ended. Check the USB connection and firmware output.', 'warn');
         }
@@ -1134,44 +1139,50 @@
     function parseSerialJson(raw) {
       try {
         const obj = JSON.parse(raw);
-        if (
-          obj &&
-          obj.type === 'bms_data' &&
-          obj.valid === true &&
-          Array.isArray(obj.cells) &&
-          obj.cells.length === 16 &&
-          obj.cells.every(v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 5.5)
-        ) {
-          appState.validFrames++;
-          appState.lastPacketTs = Date.now();
-          appState.isStale = false;
-          document.getElementById('logValidFrames').textContent = appState.validFrames;
+        const numericOrEmpty = obj && Array.isArray(obj.cells) && obj.cells.length === 16 &&
+          obj.cells.every(v => v === null || (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 5.5));
+        const boolArray = arr => Array.isArray(arr) && arr.length === 16 && arr.every(v => typeof v === 'boolean');
+        if (!obj || obj.type !== 'bms_data' || obj.valid !== true || !numericOrEmpty) {
+          throw new Error('Expected bms_data with 16 voltage entries and valid:true');
+        }
 
-          pulseRxLed();
-          updateDashboard(obj.cells, {
-            temps: Array.isArray(obj.temps) ? obj.temps : null,
-            current: typeof obj.current === 'number' ? obj.current : null,
-            balancing: Array.isArray(obj.balancing) && obj.balancing.length === 16 && obj.balancing.every(v => typeof v === 'boolean') ? obj.balancing : null,
-            balancingWatts: Array.isArray(obj.balancingWatts) && obj.balancingWatts.length === 16 ? obj.balancingWatts : null,
-            balancingPwm: Array.isArray(obj.balancingPwm) && obj.balancingPwm.length === 16 ? obj.balancingPwm : null,
-            socPct: typeof obj.socPct === 'number' && Number.isFinite(obj.socPct) && obj.socPct >= 0 && obj.socPct <= 100 ? obj.socPct : null,
-            contactors: obj.contactors && typeof obj.contactors === 'object' ? obj.contactors : null,
-            source: 'HARDWARE'
-          });
+        const openWire = boolArray(obj.openWire) ? obj.openWire : new Array(16).fill(false);
+        const cellPresent = boolArray(obj.cellPresent)
+          ? obj.cellPresent
+          : obj.cells.map((v, i) => typeof v === 'number' && v > 0.5 && !openWire[i]);
+        const cellValid = boolArray(obj.cellValid)
+          ? obj.cellValid.map((v, i) => v && cellPresent[i] && !openWire[i])
+          : cellPresent.map((v, i) => v && !openWire[i]);
+        const balancing = boolArray(obj.passiveBalancing)
+          ? obj.passiveBalancing
+          : boolArray(obj.balancing) ? obj.balancing : null;
 
-          if (appState.validFrames % 5 === 1) {
-            const sumV = obj.cells.reduce((a, b) => a + b, 0).toFixed(2);
-            appendConsole(`Valid Frame #${appState.validFrames} | Pack = ${sumV} V`, 'success');
-          }
-        } else {
-          appState.rejectedFrames++;
-          document.getElementById('logRejectedFrames').textContent = appState.rejectedFrames;
-          appendConsole(`Rejected Invalid Frame: ${raw.slice(0, 75)}`, 'error');
+        appState.validFrames++;
+        appState.lastPacketTs = Date.now();
+        appState.isStale = false;
+        document.getElementById('logValidFrames').textContent = appState.validFrames;
+        pulseRxLed();
+
+        updateDashboard(obj.cells.map(v => typeof v === 'number' ? v : 0), {
+          cellPresent: cellPresent,
+          cellValid: cellValid,
+          openWire: openWire,
+          temps: Array.isArray(obj.temps) ? obj.temps : null,
+          current: typeof obj.current === 'number' && Number.isFinite(obj.current) ? obj.current : null,
+          balancing: balancing,
+          socPct: typeof obj.socPct === 'number' && Number.isFinite(obj.socPct) && obj.socPct >= 0 && obj.socPct <= 100 ? obj.socPct : null,
+          contactors: obj.contactors && typeof obj.contactors === 'object' ? obj.contactors : null,
+          source: 'HARDWARE'
+        });
+        updateModeIndicators();
+
+        if (appState.validFrames % 5 === 1) {
+          appendConsole('Valid hardware frame #' + appState.validFrames + ' | Valid cell channels: ' + cellValid.filter(Boolean).length + '/16', 'success');
         }
       } catch (e) {
         appState.rejectedFrames++;
         document.getElementById('logRejectedFrames').textContent = appState.rejectedFrames;
-        appendConsole(`Malformed JSON Ignored: ${raw.slice(0, 75)}`, 'error');
+        appendConsole('Serial frame rejected: ' + e.message + ' | ' + raw.slice(0, 90), 'error');
       }
     }
 
@@ -1198,17 +1209,20 @@
       const quality = document.getElementById('dataQualityNote');
 
       if (appState.mode === 'HARDWARE' && appState.isConnected) {
-        badge.textContent = appState.isStale ? 'HARDWARE CONNECTED (STALE)' : 'REAL HARDWARE MODE (LIVE)';
+        const waiting = appState.validFrames === 0;
+        badge.textContent = appState.isStale ? 'HARDWARE DATA STALE' : waiting ? 'USB CONNECTED — WAITING FOR DATA' : 'REAL HARDWARE MODE (LIVE)';
         badge.className = appState.isStale
           ? 'px-2.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-mono font-semibold text-[11px]'
-          : 'px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-mono font-semibold text-[11px]';
+          : waiting
+            ? 'px-2.5 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-300 font-mono font-semibold text-[11px]'
+            : 'px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-mono font-semibold text-[11px]';
         btn.textContent = 'Disconnect USB';
         btn.className = 'px-3 py-1 rounded bg-red-600 hover:bg-red-700 text-white font-semibold text-[11px] shadow-xs transition cursor-pointer';
         portLbl.textContent = 'CONNECTED';
         portLbl.className = 'font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-300 px-2 py-0.5 rounded text-[11px]';
         logSrc.textContent = 'Linduino One USB';
-        logWd.textContent = appState.isStale ? 'STALE (>3s)' : 'OK (Active)';
-        quality.textContent = appState.isStale ? 'HARDWARE CONNECTED — DATA STALE' : 'LIVE HARDWARE TELEMETRY';
+        logWd.textContent = appState.isStale ? 'STALE (>3s)' : waiting ? 'WAITING FOR FRAME' : 'OK (Active)';
+        quality.textContent = appState.isStale ? 'HARDWARE CONNECTED — DATA STALE' : waiting ? 'USB OPEN — WAITING FOR VALID LINDUINO DATA' : 'LIVE HARDWARE TELEMETRY';
       } else if (appState.mode === 'MANUAL') {
         badge.textContent = 'MANUAL ENTRY MODE';
         badge.className = 'px-2.5 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-300 font-mono font-semibold text-[11px]';
@@ -1218,7 +1232,7 @@
         logSrc.textContent = 'Manual Input';
         logWd.textContent = 'Standby';
         quality.textContent = 'MANUAL INPUT — NOT HARDWARE';
-      } else {
+      } else if (appState.mode === 'DEMO') {
         badge.textContent = 'DEMO SIMULATION MODE';
         badge.className = 'px-2.5 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-300 font-mono font-semibold text-[11px]';
         btn.textContent = 'Connect Linduino USB';
@@ -1227,13 +1241,20 @@
         portLbl.className = 'font-mono font-semibold text-slate-800 bg-slate-100 border border-slate-300 px-2 py-0.5 rounded text-[11px]';
         logSrc.textContent = 'Demo Engine';
         logWd.textContent = 'Standby';
-        quality.textContent = appState.mode === 'DEMO' ? 'DEMO DATA — NOT HARDWARE' : 'NO LIVE TELEMETRY';
+        quality.textContent = 'DEMO DATA — NOT HARDWARE';
+      } else {
+        badge.textContent = 'WAITING FOR LINDUINO';
+        badge.className = 'px-2.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-300 font-mono font-semibold text-[11px]';
+        btn.textContent = 'Connect Linduino USB';
+        btn.className = 'px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] shadow-xs transition cursor-pointer';
+        portLbl.textContent = 'Not connected';
+        portLbl.className = 'font-mono font-semibold text-slate-800 bg-slate-100 border border-slate-300 px-2 py-0.5 rounded text-[11px]';
+        logSrc.textContent = 'No live source';
+        logWd.textContent = 'Standby';
+        quality.textContent = 'NO LIVE DATA — WAITING FOR LINDUINO';
       }
     }
 
-    // -------------------------------------------------------------------------
-    // 4. SIMULATION & MANUAL INPUTS
-    // -------------------------------------------------------------------------
     function setSimProfile(profile) {
       if (appState.isConnected) {
         showToast('Close USB Serial connection first to run simulation presets.', '⚠️');
@@ -1291,6 +1312,10 @@
     }
 
     function stepSim() {
+      if (appState.mode !== 'DEMO') {
+        showToast('Start a demo profile first. Hardware monitoring is not simulated.', 'ℹ️');
+        return;
+      }
       pulseRxLed();
       const updated = appState.cells.map(v => {
         if (appState.simProfile === 'balancing') {
@@ -1316,11 +1341,10 @@
 
     function resumeSim() {
       if (appState.isConnected) return;
-      appState.mode = 'DEMO';
-      appState.socPct = null;
-      appState.lastSocUpdateTs = null;
-      appState.temps = null;
-      appState.currentAmps = null;
+      if (appState.mode !== 'DEMO' || !appState.cellPresent.some(Boolean)) {
+        setSimProfile(appState.simProfile || 'balanced');
+        return;
+      }
       appState.simRunning = true;
       document.getElementById('simStatePill').textContent = 'RUNNING';
       updateModeIndicators();
@@ -1348,9 +1372,10 @@
 
     function loadCurrentIntoManual() {
       for (let i = 0; i < 16; i++) {
-        document.getElementById(`manIn_${i}`).value = appState.cells[i].toFixed(3);
+        document.getElementById('manIn_' + i).value =
+          appState.cellPresent[i] && appState.cellValid[i] ? appState.cells[i].toFixed(3) : '0.000';
       }
-      showToast('Loaded live voltages into manual entry boxes.', '📋');
+      showToast('Loaded available cell values into manual entry boxes.', '📋');
     }
 
     function applyManualValues() {
@@ -1375,7 +1400,7 @@
       appendConsole('Applied manual 16-cell voltages.', 'info');
       appState.temps = null;
       appState.currentAmps = null;
-      updateDashboard(vals, { temps: null, current: null, source: 'MANUAL' });
+      updateDashboard(vals, { temps: null, current: null, source: 'MANUAL', cellPresent: new Array(16).fill(true), cellValid: new Array(16).fill(true) });
       showToast('Manual cell voltages applied!', '✅');
     }
 
@@ -1395,44 +1420,46 @@
     }
 
     function updateDashboard(cells, meta = {}) {
-      appState.cells = [...cells];
+      const values = Array.from({ length: 16 }, (_, i) =>
+        typeof cells[i] === 'number' && Number.isFinite(cells[i]) ? cells[i] : 0
+      );
+      const boolArray = arr => Array.isArray(arr) && arr.length === 16 && arr.every(v => typeof v === 'boolean');
+      const openWire = boolArray(meta.openWire) ? meta.openWire : new Array(16).fill(false);
+      let present;
+      if (boolArray(meta.cellPresent)) present = meta.cellPresent.slice();
+      else if (meta.source === 'HARDWARE') present = values.map((v, i) => v > 0.5 && !openWire[i]);
+      else present = meta.source === 'IDLE' ? new Array(16).fill(false) : new Array(16).fill(true);
 
-      const packV = cells.reduce((a, b) => a + b, 0);
-      const avgV = packV / 16;
-      let minV = cells[0], minIdx = 0;
-      let maxV = cells[0], maxIdx = 0;
+      let valid;
+      if (boolArray(meta.cellValid)) valid = meta.cellValid.map((v, i) => v && present[i] && !openWire[i]);
+      else valid = present.map((v, i) => v && !openWire[i]);
 
-      cells.forEach((v, idx) => {
-        if (v < minV) { minV = v; minIdx = idx; }
-        if (v > maxV) { maxV = v; maxIdx = idx; }
+      appState.cells = values;
+      appState.cellPresent = present;
+      appState.cellValid = valid;
+
+      const validIndices = values.map((v, i) => i).filter(i => present[i] && valid[i]);
+      const validValues = validIndices.map(i => values[i]);
+      const count = validValues.length;
+      const packComplete = count === 16;
+      const packV = packComplete ? validValues.reduce((a, b) => a + b, 0) : null;
+      const avgV = count ? validValues.reduce((a, b) => a + b, 0) / count : null;
+      let minV = null, minIdx = -1, maxV = null, maxIdx = -1;
+      validIndices.forEach(i => {
+        const v = values[i];
+        if (minV === null || v < minV) { minV = v; minIdx = i; }
+        if (maxV === null || v > maxV) { maxV = v; maxIdx = i; }
       });
+      const deltaMv = count >= 2 ? Math.round((maxV - minV) * 1000) : null;
+      const uniformity = count >= 2 && avgV > 0 ? Math.max(0, (1 - (maxV - minV) / avgV) * 100) : null;
 
-      const deltaV = maxV - minV;
-      const deltaMv = Math.round(deltaV * 1000);
-      const uniformity = Math.max(0, (1 - deltaV / avgV) * 100);
-
-      // Balancing data is displayed only when supplied by firmware. The demo convergence
-      // profile is explicitly labelled as simulated and never represents hardware switching.
-      appState.balancingTelemetryAvailable = Array.isArray(meta.balancing);
-      cells.forEach((v, idx) => {
-        if (Array.isArray(meta.balancing) && typeof meta.balancing[idx] !== 'undefined') {
-          appState.balancingActive[idx] = Boolean(meta.balancing[idx]);
-          appState.balancingWatts[idx] = Array.isArray(meta.balancingWatts) && Number.isFinite(meta.balancingWatts[idx]) ? meta.balancingWatts[idx] : null;
-          appState.balancingPwm[idx] = Array.isArray(meta.balancingPwm) && Number.isFinite(meta.balancingPwm[idx]) ? meta.balancingPwm[idx] : null;
-        } else if (meta.simBalancing && Math.abs(v - avgV) > 0.018) {
-          appState.balancingActive[idx] = true;
-          appState.balancingWatts[idx] = null;
-          appState.balancingPwm[idx] = null;
-        } else {
-          appState.balancingActive[idx] = false;
-          appState.balancingWatts[idx] = null;
-          appState.balancingPwm[idx] = null;
-        }
-      });
+      // These are passive discharge-switch states only. The website does not
+      // infer active balancing and does not display PWM duty percentages.
+      const balancing = boolArray(meta.balancing) ? meta.balancing : null;
+      appState.balancingTelemetryAvailable = Boolean(balancing);
+      appState.balancingActive = balancing ? balancing.slice() : new Array(16).fill(null);
       appState.contactors = meta.contactors || { dfet: null, cfet: null };
 
-      // SOC is not measured by ADBMS1818. Accept a firmware SOC estimate, or
-      // coulomb-count only from real current telemetry using elapsed wall-clock time.
       if (typeof meta.socPct === 'number' && Number.isFinite(meta.socPct)) {
         appState.socPct = Math.max(0, Math.min(100, meta.socPct));
         appState.lastSocUpdateTs = Date.now();
@@ -1440,207 +1467,177 @@
         const nowTs = Date.now();
         if (appState.lastSocUpdateTs !== null && appState.socPct !== null) {
           const dtHours = Math.max(0, Math.min((nowTs - appState.lastSocUpdateTs) / 3600000, 10 / 3600));
-          // Positive current is defined as discharge; reverse the sign for charge.
           appState.socPct = Math.max(0, Math.min(100, appState.socPct - (meta.current * dtHours / 15) * 100));
         }
         appState.lastSocUpdateTs = nowTs;
+      } else if (meta.source === 'IDLE') {
+        appState.socPct = null;
+        appState.lastSocUpdateTs = null;
       }
+
       appState.hasCurrentSensor = meta.source === 'HARDWARE' && typeof meta.current === 'number' && Number.isFinite(meta.current);
       appState.currentAmps = appState.hasCurrentSensor ? meta.current : null;
-      if (Array.isArray(meta.temps) && meta.temps.length && meta.temps.every(t => typeof t === 'number' && Number.isFinite(t))) appState.temps = meta.temps;
-      else appState.temps = null;
+      appState.temps = Array.isArray(meta.temps) && meta.temps.length && meta.temps.every(t => typeof t === 'number' && Number.isFinite(t)) ? meta.temps : null;
 
-      // 1. Update Top-Left Sky-Blue SOC Gauge, LEDs, Voltage & Current
       const socAvailable = typeof appState.socPct === 'number' && Number.isFinite(appState.socPct);
       document.getElementById('monSocBigText').textContent = socAvailable ? appState.socPct.toFixed(1) + '%' : 'N/A';
-      document.getElementById('monSocModeSub').textContent = socAvailable ? (meta.socPct !== null && typeof meta.socPct === 'number' ? 'FIRMWARE SOC' : 'COULOMB COUNT') : 'SOC NOT AVAILABLE';
-      document.getElementById('socCircleGauge').style.setProperty('--soc-deg', `${socAvailable ? (appState.socPct / 100) * 360 : 0}deg`);
-
-      document.getElementById('monPackVoltage').textContent = packV.toFixed(3);
+      document.getElementById('monSocModeSub').textContent = socAvailable ? (typeof meta.socPct === 'number' ? 'FIRMWARE SOC' : 'COULOMB COUNT') : 'SOC NOT AVAILABLE';
+      document.getElementById('socCircleGauge').style.setProperty('--soc-deg', (socAvailable ? (appState.socPct / 100) * 360 : 0) + 'deg');
+      document.getElementById('monPackVoltage').textContent = packComplete ? packV.toFixed(3) : 'N/A';
       document.getElementById('monPackCurrent').textContent = appState.hasCurrentSensor ? appState.currentAmps.toFixed(2) : 'N/A';
 
-      // Status LEDs
-      const hasCrit = cells.some(v => getSeverity(v) === 'CRITICAL');
-      const hasWarn = cells.some(v => getSeverity(v) === 'WARNING') || deltaMv > appState.thresholds.spreadWarnMv;
-      const highTemp = Array.isArray(meta.temps) && meta.temps.some(t => t > 42);
+      const hasCrit = validValues.some(v => getSeverity(v) === 'CRITICAL');
+      const hasWarn = validValues.some(v => getSeverity(v) === 'WARNING') || (deltaMv !== null && deltaMv > appState.thresholds.spreadWarnMv);
+      const highTemp = Array.isArray(appState.temps) && appState.temps.some(t => t > 42);
+      document.getElementById('ledDfet').className = 'led-dot ' + (appState.contactors.dfet === true ? 'led-green' : appState.contactors.dfet === false ? 'led-red' : 'led-off');
+      document.getElementById('ledCfet').className = 'led-dot ' + (appState.contactors.cfet === true ? 'led-green' : appState.contactors.cfet === false ? 'led-red' : 'led-off');
+      document.getElementById('ledLimit').className = 'led-dot ' + (hasCrit || hasWarn ? 'led-amber' : 'led-off');
+      document.getElementById('ledHeat').className = 'led-dot ' + (highTemp ? 'led-red' : 'led-off');
+      document.getElementById('ledCharger').className = 'led-dot ' + (appState.isConnected && !appState.isStale && appState.validFrames > 0 ? 'led-green' : appState.isStale ? 'led-amber' : 'led-off');
 
-      document.getElementById('ledDfet').className = `led-dot ${appState.contactors.dfet === true ? 'led-green' : appState.contactors.dfet === false ? 'led-red' : 'led-off'}`;
-      document.getElementById('ledCfet').className = `led-dot ${appState.contactors.cfet === true ? 'led-green' : appState.contactors.cfet === false ? 'led-red' : 'led-off'}`;
-      document.getElementById('ledLimit').className = `led-dot ${hasWarn ? 'led-amber' : 'led-off'}`;
-      document.getElementById('ledHeat').className = `led-dot ${highTemp ? 'led-red' : 'led-off'}`;
-      document.getElementById('ledCharger').className = `led-dot ${appState.isConnected && !appState.isStale ? 'led-green' : appState.isStale ? 'led-amber' : 'led-off'}`;
-
-      // 2. Update Pack Info Table
-      const remAh = socAvailable ? ((appState.socPct / 100) * 15).toFixed(2) : 'N/A';
-      document.getElementById('infoRemCap').textContent = remAh;
-      document.getElementById('infoAvgCellV').textContent = avgV.toFixed(3);
+      document.getElementById('infoRemCap').textContent = socAvailable ? ((appState.socPct / 100) * 15).toFixed(2) : 'N/A';
+      document.getElementById('infoAvgCellV').textContent = avgV === null ? 'N/A' : avgV.toFixed(3);
       document.getElementById('infoSocPct').textContent = socAvailable ? appState.socPct.toFixed(1) : 'N/A';
-      document.getElementById('infoUniformity').textContent = uniformity.toFixed(2);
+      document.getElementById('infoUniformity').textContent = uniformity === null ? 'N/A' : uniformity.toFixed(2);
 
-      // 3. Update Temperature Info
-      const tArr = Array.isArray(meta.temps) ? meta.temps : null;
       for (let i = 0; i < 4; i++) {
-        const el = document.getElementById(`monTemp${i + 1}`);
-        if (Array.isArray(tArr) && typeof tArr[i] === 'number' && !isNaN(tArr[i])) {
-          el.textContent = `${tArr[i].toFixed(1)} °C`;
-          el.className = tArr[i] > 42
+        const el = document.getElementById('monTemp' + (i + 1));
+        const t = appState.temps && typeof appState.temps[i] === 'number' ? appState.temps[i] : null;
+        el.textContent = t === null ? 'N/A' : t.toFixed(1) + ' °C';
+        el.className = t === null
+          ? 'font-mono text-slate-400 bg-slate-50 border border-slate-200 px-1.5 py-0.2 rounded'
+          : t > 42
             ? 'font-mono font-bold text-red-700 bg-red-50 border border-red-300 px-1.5 py-0.2 rounded'
             : 'font-mono font-semibold text-slate-800 bg-slate-50 border border-slate-200 px-1.5 py-0.2 rounded';
-        } else {
-          el.textContent = 'N/A';
-          el.className = 'font-mono text-slate-400 bg-slate-50 border border-slate-200 px-1.5 py-0.2 rounded';
-        }
       }
 
-      // 4. Update Warning & Protect/Fault Info Boxes
-      const warnings = [];
-      const faults = [];
-      cells.forEach((v, idx) => {
-        const sev = getSeverity(v);
-        if (sev === 'CRITICAL') faults.push(`No.${idx + 1} Fault: ${v.toFixed(3)}V`);
-        else if (sev === 'WARNING') warnings.push(`No.${idx + 1} Warn: ${v.toFixed(3)}V`);
+      const warnings = [], faults = [];
+      validIndices.forEach(i => {
+        const v = values[i], severity = getSeverity(v);
+        if (severity === 'CRITICAL') faults.push('No.' + (i + 1) + ' Fault: ' + v.toFixed(3) + ' V');
+        else if (severity === 'WARNING') warnings.push('No.' + (i + 1) + ' Warn: ' + v.toFixed(3) + ' V');
       });
-      if (deltaMv > appState.thresholds.spreadWarnMv) {
-        warnings.push(`High Volt_Diff: ${deltaMv} mV`);
-      }
-
-      const warnBox = document.getElementById('monWarningBox');
-      warnBox.innerHTML = warnings.length
-        ? warnings.map(w => `<div>⚠ ${w}</div>`).join('')
+      if (deltaMv !== null && deltaMv > appState.thresholds.spreadWarnMv) warnings.push('High Volt_Diff: ' + deltaMv + ' mV');
+      if (count < 16) warnings.push((16 - count) + ' channel(s) empty or not reporting a valid cell');
+      document.getElementById('monWarningBox').innerHTML = warnings.length
+        ? warnings.map(w => '<div>⚠ ' + w + '</div>').join('')
         : '<span class="text-slate-400">No active warnings</span>';
+      document.getElementById('monFaultBox').innerHTML = faults.length
+        ? faults.map(f => '<div>✖ ' + f + '</div>').join('')
+        : '<span class="text-emerald-700 font-semibold">✔ No cell-voltage faults reported</span>';
 
-      const faultBox = document.getElementById('monFaultBox');
-      faultBox.innerHTML = faults.length
-        ? faults.map(f => `<div>✖ ${f}</div>`).join('')
-        : '<span class="text-emerald-700 font-semibold">✔ System Normal (No Faults)</span>';
+      document.getElementById('monMaxCellTag').textContent = maxIdx >= 0 ? 'No. ' + (maxIdx + 1) : 'N/A';
+      document.getElementById('monMaxVoltVal').textContent = maxV === null ? 'N/A' : maxV.toFixed(3);
+      document.getElementById('maxVoltFill').style.width = maxV === null ? '0%' : getFillPercentage(maxV) + '%';
+      document.getElementById('monVoltDiffVal').textContent = deltaMv === null ? 'N/A' : String(deltaMv);
+      document.getElementById('monMinCellTag').textContent = minIdx >= 0 ? 'No. ' + (minIdx + 1) : 'N/A';
+      document.getElementById('monMinVoltVal').textContent = minV === null ? 'N/A' : minV.toFixed(3);
+      document.getElementById('minVoltFill').style.width = minV === null ? '0%' : getFillPercentage(minV) + '%';
+      const minSeverity = minV === null ? 'NORMAL' : getSeverity(minV);
+      document.getElementById('minVoltFill').className = 'battery-fill ' + (minSeverity === 'CRITICAL' ? 'bg-red-500' : minSeverity === 'WARNING' ? 'bg-amber-400' : 'bg-emerald-400');
 
-      // 5. Update Maxvolt, Volt_Diff, Minvolt
-      document.getElementById('monMaxCellTag').textContent = `No. ${maxIdx + 1}`;
-      document.getElementById('monMaxVoltVal').textContent = maxV.toFixed(3);
-      document.getElementById('maxVoltFill').style.width = `${getFillPercentage(maxV)}%`;
+      renderMonitorBatteryGrid(values);
+      renderDetailedCellGrid(values, avgV, packV, deltaMv);
+      renderHealthAndBalancing(values, avgV, minV, minIdx, maxV, maxIdx, uniformity, deltaMv);
 
-      document.getElementById('monVoltDiffVal').textContent = deltaMv;
-
-      document.getElementById('monMinCellTag').textContent = `No. ${minIdx + 1}`;
-      document.getElementById('monMinVoltVal').textContent = minV.toFixed(3);
-      document.getElementById('minVoltFill').style.width = `${getFillPercentage(minV)}%`;
-      const minSev = getSeverity(minV);
-      document.getElementById('minVoltFill').className = `battery-fill ${
-        minSev === 'CRITICAL' ? 'bg-red-500' : minSev === 'WARNING' ? 'bg-amber-400' : 'bg-emerald-400'
-      }`;
-
-      // 6. Render 16 Horizontal Battery Icons (No. 1 to No. 16)
-      renderMonitorBatteryGrid(cells);
-
-      // 7. Render Multi-Monitor & Balancing Tables
-      renderDetailedCellGrid(cells, avgV, packV, deltaMv);
-      renderHealthAndBalancing(cells, avgV, minV, minIdx, maxV, maxIdx, uniformity, deltaMv);
-
-      // 8. Push History & Update 6 Charts
-      const timeLabel = new Date().toLocaleTimeString('en-GB', { hour12: false });
-      pushHistory(timeLabel, packV, cells, minV, maxV, avgV, deltaMv);
+      if (packComplete) {
+        const timeLabel = new Date().toLocaleTimeString('en-GB', { hour12: false });
+        pushHistory(timeLabel, packV, values, minV, maxV, avgV, deltaMv);
+      }
       updateCharts();
+
+      if (meta.source === 'HARDWARE') {
+        document.getElementById('dataQualityNote').textContent = 'LIVE HARDWARE — ' + count + '/16 VALID CELL CHANNELS';
+      } else if (meta.source === 'IDLE') {
+        document.getElementById('dataQualityNote').textContent = 'NO LIVE DATA — WAITING FOR LINDUINO';
+      } else {
+        document.getElementById('dataQualityNote').textContent = meta.source + ' — NOT HARDWARE';
+      }
     }
 
     function renderMonitorBatteryGrid(cells) {
       const grid = document.getElementById('monitorBatteryGrid');
       grid.innerHTML = cells.map((v, i) => {
-        const sev = getSeverity(v);
-        const pct = getFillPercentage(v);
-        let fillClass = 'bg-emerald-400'; // Vibrant emerald green matching reference image
-        let borderClass = '';
-        if (sev === 'WARNING') {
-          fillClass = 'bg-amber-400';
-          borderClass = '!border-amber-500';
-        } else if (sev === 'CRITICAL') {
-          fillClass = 'bg-red-500';
-          borderClass = '!border-red-600';
-        }
-
-        return `
-          <div onclick="switchTab('multimonitor')" title="Click to inspect Cell No. ${i + 1}" class="battery-cell-wrapper cursor-pointer">
-            <div class="battery-body ${borderClass}">
-              <div class="battery-fill ${fillClass}" style="width: ${pct.toFixed(1)}%;"></div>
-              <div class="battery-label-layer">
-                <span class="text-xs font-bold text-slate-900">No.${i + 1}</span>
-                <span class="font-mono text-sm font-extrabold text-slate-950 tabular-nums">${v.toFixed(3)}</span>
-              </div>
-            </div>
-            <div class="battery-cap"></div>
-          </div>
-        `;
+        const detected = appState.cellPresent[i];
+        const valid = detected && appState.cellValid[i];
+        const severity = valid ? getSeverity(v) : 'EMPTY';
+        const pct = valid ? getFillPercentage(v) : 0;
+        const fillClass = !valid ? 'bg-slate-300' : severity === 'WARNING' ? 'bg-amber-400' : severity === 'CRITICAL' ? 'bg-red-500' : 'bg-emerald-400';
+        const borderClass = !valid ? '!border-slate-300' : severity === 'WARNING' ? '!border-amber-500' : severity === 'CRITICAL' ? '!border-red-600' : '';
+        const displayValue = valid ? v.toFixed(3) : detected ? 'N/A' : '0.000';
+        const stateLabel = valid ? severity : detected ? 'INVALID' : 'EMPTY';
+        return '<div onclick="switchTab(\\'multimonitor\\')" title="Cell ' + (i + 1) + ': ' + stateLabel + '" class="battery-cell-wrapper cursor-pointer">' +
+          '<div class="battery-body ' + borderClass + '">' +
+          '<div class="battery-fill ' + fillClass + '" style="width:' + pct.toFixed(1) + '%"></div>' +
+          '<div class="battery-label-layer"><span class="text-xs font-bold text-slate-900">No.' + (i + 1) + '</span>' +
+          '<span class="font-mono text-sm font-extrabold text-slate-950 tabular-nums">' + displayValue + '</span></div></div>' +
+          '<div class="battery-cap"></div></div>';
       }).join('');
     }
 
     function renderDetailedCellGrid(cells, avgV, packV, deltaMv) {
-      document.getElementById('mmPackV').textContent = `${packV.toFixed(3)} V`;
-      document.getElementById('mmDeltaV').textContent = `${deltaMv} mV`;
-
+      document.getElementById('mmPackV').textContent = packV === null ? 'N/A (16S pack incomplete)' : packV.toFixed(3) + ' V';
+      document.getElementById('mmDeltaV').textContent = deltaMv === null ? 'N/A' : deltaMv + ' mV';
       const grid = document.getElementById('detailedCellGrid');
       grid.innerHTML = cells.map((v, i) => {
-        const sev = getSeverity(v);
-        const diffMv = ((v - avgV) * 1000).toFixed(1);
-        const balOn = appState.balancingActive[i];
-        const badgeCls = sev === 'CRITICAL'
-          ? 'bg-red-100 text-red-800 border-red-300'
-          : sev === 'WARNING'
-            ? 'bg-amber-100 text-amber-800 border-amber-300'
-            : 'bg-emerald-100 text-emerald-800 border-emerald-300';
-
-        return `
-          <div class="bg-slate-50 border border-slate-300 rounded-lg p-3 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="font-mono text-xs font-bold text-slate-800">CELL No.${String(i + 1).padStart(2, '0')} (C${i + 1})</span>
-              <span class="px-2 py-0.5 rounded border text-[10px] font-mono font-bold ${badgeCls}">${sev}</span>
-            </div>
-            <div class="text-2xl font-mono font-extrabold text-slate-900 tabular-nums">${v.toFixed(3)} V</div>
-            <div class="flex justify-between text-[11px] font-mono text-slate-600 pt-1 border-t border-slate-200">
-              <span>Δ Mean: <strong>${diffMv > 0 ? '+' : ''}${diffMv} mV</strong></span>
-              <span>Bal: <strong class="${balOn ? 'text-sky-700' : 'text-slate-500'}">${balOn ? (appState.balancingTelemetryAvailable ? 'ACTIVE' : 'SIMULATED') : (appState.balancingTelemetryAvailable ? 'OFF' : 'N/R')}</strong></span>
-            </div>
-          </div>
-        `;
+        const detected = appState.cellPresent[i];
+        const valid = detected && appState.cellValid[i];
+        const severity = valid ? getSeverity(v) : detected ? 'INVALID' : 'EMPTY';
+        const badge = !valid ? 'bg-slate-100 text-slate-600 border-slate-300'
+          : severity === 'CRITICAL' ? 'bg-red-100 text-red-800 border-red-300'
+          : severity === 'WARNING' ? 'bg-amber-100 text-amber-800 border-amber-300'
+          : 'bg-emerald-100 text-emerald-800 border-emerald-300';
+        const voltageText = valid ? v.toFixed(3) + ' V' : detected ? 'N/A · INVALID' : '0.000 V · EMPTY';
+        const difference = valid && avgV !== null ? (((v - avgV) * 1000 > 0 ? '+' : '') + ((v - avgV) * 1000).toFixed(1) + ' mV') : 'N/A';
+        const passive = !valid ? 'N/R' : !appState.balancingTelemetryAvailable ? 'NOT REPORTED' : appState.balancingActive[i] ? 'PASSIVE ON' : 'PASSIVE OFF';
+        const passiveColor = appState.balancingTelemetryAvailable && appState.balancingActive[i] ? 'text-amber-700' : 'text-slate-500';
+        return '<div class="bg-slate-50 border border-slate-300 rounded-lg p-3 space-y-2">' +
+          '<div class="flex items-center justify-between"><span class="font-mono text-xs font-bold text-slate-800">CELL No.' + String(i + 1).padStart(2, '0') + ' (C' + (i + 1) + ')</span>' +
+          '<span class="px-2 py-0.5 rounded border text-[10px] font-mono font-bold ' + badge + '">' + severity + '</span></div>' +
+          '<div class="text-2xl font-mono font-extrabold text-slate-900 tabular-nums">' + voltageText + '</div>' +
+          '<div class="flex justify-between text-[11px] font-mono text-slate-600 pt-1 border-t border-slate-200"><span>Δ Mean: <strong>' + difference + '</strong></span>' +
+          '<span>Passive: <strong class="' + passiveColor + '">' + passive + '</strong></span></div></div>';
       }).join('');
     }
 
     function renderHealthAndBalancing(cells, avgV, minV, minIdx, maxV, maxIdx, uniformity, deltaMv) {
-      document.getElementById('hlStrongest').textContent = `No. ${maxIdx + 1} (${maxV.toFixed(3)} V)`;
-      document.getElementById('hlWeakest').textContent = `No. ${minIdx + 1} (${minV.toFixed(3)} V)`;
-      document.getElementById('hlUniformity').textContent = `${uniformity.toFixed(2)}%`;
+      document.getElementById('hlStrongest').textContent = maxIdx >= 0 ? 'No. ' + (maxIdx + 1) + ' (' + maxV.toFixed(3) + ' V)' : 'N/A';
+      document.getElementById('hlWeakest').textContent = minIdx >= 0 ? 'No. ' + (minIdx + 1) + ' (' + minV.toFixed(3) + ' V)' : 'N/A';
+      document.getElementById('hlUniformity').textContent = uniformity === null ? 'N/A' : uniformity.toFixed(2) + '%';
+      const score = deltaMv === null ? null : Math.max(0, Math.min(100, Math.round(100 - deltaMv * 0.45)));
+      document.getElementById('hlScore').textContent = score === null ? 'N/A' : score + ' / 100';
 
-      const score = Math.max(0, Math.min(100, Math.round(100 - deltaMv * 0.45)));
-      document.getElementById('hlScore').textContent = `${score} / 100`;
-
-      const anyBal = appState.balancingActive.some(Boolean);
-      document.getElementById('balStateBanner').textContent = anyBal
-        ? (appState.balancingTelemetryAvailable ? 'Balancing: HARDWARE STATUS REPORTED' : 'Balancing: SIMULATION ONLY')
-        : (appState.balancingTelemetryAvailable ? 'Balancing: No channels reported active' : 'Balancing: STATUS NOT REPORTED');
+      const onCount = appState.balancingTelemetryAvailable ? appState.balancingActive.filter(v => v === true).length : null;
+      document.getElementById('balStateBanner').textContent = appState.mode === 'DEMO'
+        ? 'DEMO ONLY — NOT HARDWARE STATUS'
+        : !appState.isConnected
+          ? 'WAITING FOR LINDUINO'
+          : !appState.balancingTelemetryAvailable
+            ? 'PASSIVE STATUS NOT REPORTED BY FIRMWARE'
+            : onCount > 0 ? 'ADBMS1818 PASSIVE BALANCING: ' + onCount + ' CHANNEL(S) ON'
+            : 'ADBMS1818 PASSIVE BALANCING: ALL REPORTED OFF';
 
       const tbody = document.getElementById('balancingTableBody');
       tbody.innerHTML = cells.map((v, i) => {
-        const diffMv = ((v - avgV) * 1000).toFixed(1);
-        const active = appState.balancingActive[i];
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-2 px-4 font-bold text-slate-900">No. ${i + 1}</td>
-            <td class="py-2 px-4 text-sky-700">C${i + 1}</td>
-            <td class="py-2 px-4 font-semibold text-slate-800 tabular-nums">${v.toFixed(3)} V</td>
-            <td class="py-2 px-4 ${parseFloat(diffMv) >= 0 ? 'text-emerald-700' : 'text-amber-700'}">${diffMv > 0 ? '+' : ''}${diffMv} mV</td>
-            <td class="py-2 px-4">
-              <span class="px-2 py-0.5 rounded text-[11px] font-bold ${active ? 'bg-sky-100 text-sky-800 border border-sky-300' : 'bg-slate-100 text-slate-500'}">
-                ${active ? 'ACTIVE' : 'IDLE'}
-              </span>
-            </td>
-            <td class="py-2 px-4 text-slate-700">${active && Number.isFinite(appState.balancingWatts[i]) ? appState.balancingWatts[i].toFixed(2) + ' W' : 'N/R'}</td>
-            <td class="py-2 px-4 text-slate-700">${active && Number.isFinite(appState.balancingPwm[i]) ? appState.balancingPwm[i] + '%' : 'N/R'}</td>
-          </tr>
-        `;
+        const detected = appState.cellPresent[i];
+        const valid = detected && appState.cellValid[i];
+        const deviation = valid && avgV !== null ? (v - avgV) * 1000 : null;
+        const status = !valid ? (detected ? 'INVALID' : 'EMPTY')
+          : !appState.balancingTelemetryAvailable ? 'NOT REPORTED'
+          : appState.balancingActive[i] ? 'PASSIVE ON' : 'PASSIVE OFF';
+        const statusClass = status === 'PASSIVE ON' ? 'bg-amber-100 text-amber-800 border border-amber-300'
+          : status === 'PASSIVE OFF' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+          : 'bg-slate-100 text-slate-600 border border-slate-300';
+        const voltage = valid ? v.toFixed(3) + ' V' : detected ? 'N/A' : '0.000 V · EMPTY';
+        const deviationText = deviation === null ? 'N/A' : (deviation > 0 ? '+' : '') + deviation.toFixed(1) + ' mV';
+        return '<tr class="hover:bg-slate-50"><td class="py-2 px-4 font-bold text-slate-900">No. ' + (i + 1) + '</td>' +
+          '<td class="py-2 px-4 text-sky-700">C' + (i + 1) + '</td>' +
+          '<td class="py-2 px-4 font-semibold text-slate-800 tabular-nums">' + voltage + '</td>' +
+          '<td class="py-2 px-4">' + deviationText + '</td>' +
+          '<td class="py-2 px-4"><span class="px-2 py-0.5 rounded text-[11px] font-bold ' + statusClass + '">' + status + '</span></td></tr>';
       }).join('');
     }
 
-    // -------------------------------------------------------------------------
-    // 6. CHART.JS ANALYTICS (LIGHT-MODE CRISP STYLING)
-    // -------------------------------------------------------------------------
     function initCharts() {
       const baseOpts = {
         responsive: true,
@@ -1800,10 +1797,13 @@
       h.cells.forEach((arr, i) => { charts.allCells.data.datasets[i].data = arr; });
       charts.allCells.update('none');
 
-      charts.cellBar.data.datasets[0].data = appState.cells;
-      charts.cellBar.data.datasets[0].backgroundColor = appState.cells.map(v => {
-        const s = getSeverity(v);
-        return s === 'CRITICAL' ? '#ef4444' : s === 'WARNING' ? '#f59e0b' : '#22c55e';
+      charts.cellBar.data.datasets[0].data = appState.cells.map((v, i) =>
+        appState.cellPresent[i] && appState.cellValid[i] ? v : null
+      );
+      charts.cellBar.data.datasets[0].backgroundColor = appState.cells.map((v, i) => {
+        if (!appState.cellPresent[i] || !appState.cellValid[i]) return '#cbd5e1';
+        const severity = getSeverity(v);
+        return severity === 'CRITICAL' ? '#ef4444' : severity === 'WARNING' ? '#f59e0b' : '#22c55e';
       });
       charts.cellBar.update('none');
 
@@ -1817,10 +1817,13 @@
       charts.deltaV.data.datasets[0].data = h.deltaMv;
       charts.deltaV.update('none');
 
-      const avg = appState.cells.reduce((a, b) => a + b, 0) / 16;
-      const devs = appState.cells.map(v => +((v - avg) * 1000).toFixed(1));
+      const connected = appState.cells.filter((v, i) => appState.cellPresent[i] && appState.cellValid[i]);
+      const avg = connected.length ? connected.reduce((a, b) => a + b, 0) / connected.length : null;
+      const devs = appState.cells.map((v, i) =>
+        appState.cellPresent[i] && appState.cellValid[i] && avg !== null ? +((v - avg) * 1000).toFixed(1) : null
+      );
       charts.deviation.data.datasets[0].data = devs;
-      charts.deviation.data.datasets[0].backgroundColor = devs.map(d => d >= 0 ? '#0284c7' : '#f59e0b');
+      charts.deviation.data.datasets[0].backgroundColor = devs.map(d => d === null ? '#cbd5e1' : d >= 0 ? '#0284c7' : '#f59e0b');
       charts.deviation.update('none');
     }
 
